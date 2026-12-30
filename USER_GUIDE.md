@@ -466,6 +466,38 @@ For checking pitch tracking. Patch a constant high gate into IN 3 **before** pow
 
 Expected: 0 V = C1 (32.7 Hz), 1 V = C2, 2 V = C3, 3 V = C4, 4 V = C5, with P1 fully CW.
 
+### Trimming the 1 V/oct scale
+
+If octaves come out too narrow or too wide on your module, two values near the top of `grains_multi.ino` correct it. Both need a rebuild and a reflash (see `README.md`).
+
+You need a tuner that shows cents and a pitch CV source you trust.
+
+**Measure with the module in the case, on its normal power.** The pitch scale depends on the supply voltage, and USB power reads differently. So each round is: flash over USB, put the module back on its power, start the tuner, measure.
+
+**Step 1: overall scale (`VOCT_SPAN`, default 5120).**
+
+1. Start the tuner (above). P1 fully CW.
+2. Send 1 V and note the pitch. Send 4 V and note the pitch. Stay away from 0 V and 5 V; the ends of the range are the least accurate.
+3. Work out the distance between the two in cents. It should be 3600 (three octaves).
+4. New value = current value × 3600 ÷ measured cents. Round to a whole number.
+5. Change the `#define VOCT_SPAN` line, rebuild, flash, measure again.
+
+Example: 1 V to 4 V measures 3565 cents, so octaves are narrow. 5120 × 3600 ÷ 3565 = 5170.
+
+One step of `VOCT_SPAN` moves the top of the range by about 1.2 cents. Readings wobble by a few cents because the input resolves about 6 cents per step, so do not chase the last cent.
+
+**Step 2: bends in the scale (`cal_tab`), only if needed.**
+
+If the octaves are right in the middle but still drift toward the ends, fill in `cal_tab`. It holds 17 corrections, one for every 0.3125 V from 0 V to 5 V (entry 0 = 0 V, entry 8 = 2.5 V, entry 16 = 5 V). The firmware blends between neighbours.
+
+1. Send the voltage for an entry and read how many cents the note is off.
+2. Entry = error in cents ÷ 1.17, with the sign flipped: a sharp note gets a negative number, a flat note a positive one. Whole numbers, −127 to 127.
+3. Leave entries at 0 where the note is already right. You do not have to measure all 17; every 1 V (entries 3, 6, 10, 13 are close) is a fair start.
+
+Example: at 2.5 V the note is 7 cents sharp. Entry 8 = −6.
+
+If every note is off by the same amount, that is not a scale problem. Tune at the CV source.
+
 ## Troubleshooting
 
 | Symptom | Cause |
@@ -477,6 +509,7 @@ Expected: 0 V = C1 (32.7 Hz), 1 V = C2, 2 V = C3, 3 V = C4, 4 V = C5, with P1 fu
 | Cannot reach bank 2, or the mode you want | Something is patched into IN 1 or IN 2. Unplug it while choosing. |
 | A plain tone plays instead of the mode | IN 3 was high during power-up (tuner). Remove the cable or stop the gate, power-cycle. |
 | Pitch is flat with CV patched | P1 is not fully CW. |
+| Octaves get wider or narrower up the range | The scale needs trimming for your module. See "Trimming the 1 V/oct scale" under Tuner. |
 | Notes slightly out of tune | The input resolves about 6 cents per step. Normal for this hardware. |
 | Small thump at power-up | Normal. |
 
