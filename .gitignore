@@ -1,0 +1,16 @@
+# build output
+build/
+sim/build/
+__pycache__/
+*.pyc
+
+# simavr is downloaded by sim/build.sh, not vendored
+sim/simavr/
+
+# other people's firmwares kept locally for reference: various licences, not ours to publish
+3rd_party_grains_firmwares/
+
+# OS / editor noise
+.DS_Store
+*.swp
+.vscode/
