@@ -178,6 +178,10 @@ static const int8_t cal_tab[17] PROGMEM = {
 union ModeState;
 extern union ModeState st;
 #define ST(T) (*(T *)(void *)&st)
+/* The same for an audio handler, through the Y register: every access to the
+ * state is then a 2-byte instruction instead of a 4-byte one.  Costs two
+ * registers to save; worth it in all but the smallest handlers. */
+#define ST_Y(T, s) T *s##_y = &ST(T); __asm__ __volatile__("" : "+y"(s##_y)); T &s = *s##_y
 
 /* 32-bit values with direct access to their upper parts (no shifts needed) */
 union Q32 {
@@ -587,7 +591,7 @@ static const uint16_t fm_ratio_tab[8] PROGMEM = {
 
 AUDIO_ISR(fm) {
   OUT_LATCH();
-  FmState &s = ST(FmState);
+  ST_Y(FmState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev && (!s.lock || s.env.hi < FM_LOCK_LEVEL)) {
     s.ph1.l = 0; s.ph2.l = 0;
@@ -777,7 +781,7 @@ struct TerrState {
 
 AUDIO_ISR(terr) {
   OUT_LATCH();
-  TerrState &s = ST(TerrState);
+  ST_Y(TerrState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.ph1.l = 0; s.ph2.l = 0; }
   s.gate_prev = g;
@@ -860,7 +864,7 @@ struct PluckState {
 
 AUDIO_ISR(pluck) {
   OUT_LATCH();
-  PluckState &s = ST(PluckState);
+  ST_Y(PluckState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.exc = s.len; s.ph.l = 0x80000000ul; }
   s.gate_prev = g;
@@ -957,7 +961,7 @@ struct NoiseState {
 
 AUDIO_ISR(noise) {
   OUT_LATCH();
-  NoiseState &s = ST(NoiseState);
+  ST_Y(NoiseState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.ph.l = 0; s.env.l = 0xFFFFFFFFul; }
   s.gate_prev = g;
@@ -1203,7 +1207,7 @@ struct CymState {
 
 AUDIO_ISR(cym) {
   OUT_LATCH();
-  CymState &s = ST(CymState);
+  ST_Y(CymState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) s.pend = 40;
   s.gate_prev = g;
@@ -1285,7 +1289,7 @@ static const int8_t saw_spread[4] PROGMEM = { -8, -3, 4, 8 };
 
 AUDIO_ISR(ssaw) {
   OUT_LATCH();
-  SawState &s = ST(SawState);
+  ST_Y(SawState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) memset(s.ph, 0, sizeof s.ph);
   s.gate_prev = g;
@@ -1349,7 +1353,7 @@ static const uint8_t vowel_tab[5][2] PROGMEM = {
 
 AUDIO_ISR(vowel) {
   OUT_LATCH();
-  VowelState &s = ST(VowelState);
+  ST_Y(VowelState, s);
   uint16_t before = s.ph.hi;
   s.ph.l += s.inc;
   if (s.ph.hi < before) { s.g1 = 0; s.g2 = 0; s.a1 = 0xFFFF; s.a2 = 0xFFFF; }
@@ -1490,7 +1494,7 @@ struct ClapState {
 
 AUDIO_ISR(clap) {
   OUT_LATCH();
-  ClapState &s = ST(ClapState);
+  ST_Y(ClapState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) {
     s.env.l = 0xFFFFFFFFul;
@@ -1582,7 +1586,7 @@ struct ByteState {
 
 AUDIO_ISR_SMALL(bbeat) {
   OUT_LATCH();
-  ByteState &s = ST(ByteState);
+  ST_Y(ByteState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.t.l = 0; s.acc = 0; }
   s.gate_prev = g;
@@ -1647,7 +1651,7 @@ INL uint16_t xs_rng(uint16_t &r) { r ^= r << 13; r ^= r >> 9; r ^= r << 7; retur
 
 AUDIO_ISR_SMALL(pwmsaw) {
   OUT_LATCH();
-  PwmSawState &s = ST(PwmSawState);
+  ST_Y(PwmSawState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) s.ph.l = 0;
   s.gate_prev = g;
@@ -1690,7 +1694,7 @@ struct TriState {
 };
 AUDIO_ISR(trishape) {
   OUT_LATCH();
-  TriState &s = ST(TriState);
+  ST_Y(TriState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) s.ph.l = 0;
   s.gate_prev = g;
@@ -1755,7 +1759,7 @@ INL uint16_t west_sine(uint16_t ph) {                         /* half a parabola
 }
 AUDIO_ISR(westcoast) {
   OUT_LATCH();
-  WestState &s = ST(WestState);
+  ST_Y(WestState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) s.ph.l = 0;
   s.gate_prev = g;
@@ -1846,7 +1850,7 @@ struct WaveGrState {
 };
 AUDIO_ISR_SMALL(wavegrains) {
   OUT_LATCH();
-  WaveGrState &s = ST(WaveGrState);
+  ST_Y(WaveGrState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.ph = 0; s.step = 0; }
   s.gate_prev = g;
@@ -1890,9 +1894,7 @@ struct KickState {
  * and the handler stays small. */
 AUDIO_ISR_SMALL(kick) {
   OUT_LATCH();
-  KickState *sp = &ST(KickState);
-  __asm__ __volatile__("" : "+y"(sp));   /* reach the state through Y: 2-byte instead of 4-byte accesses */
-  KickState &s = *sp;
+  ST_Y(KickState, s);
   uint8_t g = GATE_IN();
   if (g && !s.gate_prev) { s.ph = 0; s.env.hi = 0xFFFF; s.drop = 255; }
   s.gate_prev = g;
