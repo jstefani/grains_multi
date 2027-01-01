@@ -196,7 +196,10 @@ def kick():
 MODES = [("chord", "CHORD", chord), ("supersaw", "SUPERSAW", supersaw), ("vowel", "VOWEL", vowel), ("terrain", "TERRAIN", terrain),
          ("pwmsaw", "PWM-SAW", pwmsaw), ("trishape", "TRI-SHAPE", trishape), ("westcoast", "WEST COAST", westcoast), ("wavegrains", "WAVEGRAINS", wavegrains),
          ("pluck", "PLUCK", pluck), ("bytebeat", "BYTEBEAT", bytebeat), ("fm", "FM", fm), ("fmlock", "FM-LOCK", fmlock),
-         ("noise", "NOISE", noise), ("clapbell", "CLAPBELL", clapbell), ("909", "909", m909), ("kick", "KICK", kick)]
+         ("noise", "NOISE", noise), ("clapbell", "CLAPBELL", clapbell), ("909", "909", m909), ("kick", "KICK", kick),
+         # bank 3: variants, shown in the overview with the picture of the mode they come from (no file of their own)
+         (None, "CHORD 2", chord), (None, "VOWEL 2", vowel), (None, "WAVECHORD", wavegrains), (None, "RESO", noise),
+         (None, "DRUM", pluck), (None, "METAL", fm), (None, "ZAP", kick), (None, "SUB", kick)]
 
 def svg(body, w=W, h=H):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">%s</svg>\n' % (w, h, w, h, body)
@@ -206,16 +209,16 @@ if __name__ == "__main__":
     cells = ""
     for i, (fn, name, draw) in enumerate(MODES):
         body = draw()
-        open(os.path.join(OUT, fn + ".svg"), "w").write(svg('<title>%s</title>' % name + body))
+        if fn: open(os.path.join(OUT, fn + ".svg"), "w").write(svg('<title>%s</title>' % name + body))
         col, row = i % 4, i // 4
         bank = i // 8
         top = 16 + (bank + 1) * 26 + row * 106            # a caption line above each bank
         if i % 8 == 0:
             cells += '<text x="20" y="%d" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#c8ccd4">BANK %d  <tspan font-weight="400" fill="#8a909c">%s</tspan></text>' % (
-                top - 8, bank + 1, ("oscillators", "triggered voices")[bank])
+                top - 8, bank + 1, ("oscillators", "triggered voices", "variants")[bank])
         cells += '<g transform="translate(%d %d) scale(0.33)">%s</g>' % (16 + col * 250, top, body)
         cells += '<text x="%d" y="%d" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#8a909c">%d  %s</text>' % (
             16 + col * 250 + 4, top + 86, i % 8 + 1, name)
-    ow, oh = 16 + 4 * 250 - 12 + 16, 16 + 2 * 26 + 4 * 106 + 8
-    open(os.path.join(OUT, "overview.svg"), "w").write(svg('<title>The sixteen modes</title><rect width="%d" height="%d" rx="14" fill="#0e1013"/>' % (ow, oh) + cells, ow, oh))
-    print("wrote %d illustrations and overview.svg to %s" % (len(MODES), os.path.normpath(OUT)))
+    ow, oh = 16 + 4 * 250 - 12 + 16, 16 + 3 * 26 + 6 * 106 + 8
+    open(os.path.join(OUT, "overview.svg"), "w").write(svg('<title>The twenty-four modes</title><rect width="%d" height="%d" rx="14" fill="#0e1013"/>' % (ow, oh) + cells, ow, oh))
+    print("wrote %d illustrations and overview.svg to %s" % (sum(1 for m in MODES if m[0]), os.path.normpath(OUT)))

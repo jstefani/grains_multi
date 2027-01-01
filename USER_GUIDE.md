@@ -1,6 +1,6 @@
 # GRAINS Multi: User Guide
 
-Sixteen sound modes in one firmware for the Ginko Synthese GRAINS: eight oscillators and eight triggered voices. Pick a mode with the knobs; it is remembered.
+Twenty-four sound modes in one firmware for the Ginko Synthese GRAINS: eight oscillators, eight triggered voices, and eight variants of those with altered controls. Pick a mode with the knobs; it is remembered.
 
 ## About the output
 
@@ -22,27 +22,27 @@ With a CV patched, the knob scales that CV. Fully CW passes it at full strength.
 
 ## Choosing a mode
 
-The modes are in two banks of eight. **Knob 1 picks the bank, knob 2 picks the mode in it, and turning knob 3 fully counter-clockwise confirms.**
+The modes are in three banks of eight. **Knob 1 picks the bank, knob 2 picks the mode in it, and turning knob 3 fully counter-clockwise confirms.**
 
-Modes are numbered 1 to 8 within their bank, the same number the module beeps: bank 2, mode 3 is the high tone followed by three beeps.
+Modes are numbered 1 to 8 within their bank, the same number the module beeps: bank 2, mode 3 is the middle tone followed by three beeps.
 
-| Knob 2 window | Beeps | Bank 1: oscillators (knob 1 left of centre, low tone) | Bank 2: triggered voices (knob 1 right of centre, high tone) |
-|---|---|---|---|
-| 1 (fully CCW) | 1 | 1 CHORD | 1 PLUCK |
-| 2 | 2 | 2 SUPERSAW | 2 BYTEBEAT |
-| 3 | 3 | 3 VOWEL | 3 FM |
-| 4 | 4 | 4 TERRAIN | 4 FM-LOCK |
-| 5 | 5 | 5 PWM-SAW | 5 NOISE |
-| 6 | 6 | 6 TRI-SHAPE | 6 CLAPBELL |
-| 7 | 7 | 7 WEST COAST | 7 909 |
-| 8 (fully CW) | 8 | 8 WAVEGRAINS | 8 KICK |
+| Knob 2 window | Beeps | Bank 1: oscillators (knob 1 in its left third, low tone) | Bank 2: triggered voices (knob 1 in its middle third, middle tone) | Bank 3: variants (knob 1 in its right third, high tone) |
+|---|---|---|---|---|
+| 1 (fully CCW) | 1 | 1 CHORD | 1 PLUCK | 1 CHORD 2 |
+| 2 | 2 | 2 SUPERSAW | 2 BYTEBEAT | 2 VOWEL 2 |
+| 3 | 3 | 3 VOWEL | 3 FM | 3 WAVECHORD |
+| 4 | 4 | 4 TERRAIN | 4 FM-LOCK | 4 RESO |
+| 5 | 5 | 5 PWM-SAW | 5 NOISE | 5 DRUM |
+| 6 | 6 | 6 TRI-SHAPE | 6 CLAPBELL | 6 METAL |
+| 7 | 7 | 7 WEST COAST | 7 909 | 7 ZAP |
+| 8 (fully CW) | 8 | 8 WAVEGRAINS | 8 KICK | 8 SUB |
 
 **To open the selection**, at any time: **shake knob 3**. Turn it quickly back and forth three times, each swing going past the 9 o'clock and 3 o'clock positions, without pausing for more than half a second. It does not need to reach the end stops. You hear the bank tone when the selection opens. Nothing needs to be patched.
 
 **Then:**
 
 1. Leave knob 3 somewhere away from fully counter-clockwise.
-2. Set knob 1 for the bank. When the bank changes you hear one long tone: low for bank 1, an octave higher for bank 2.
+2. Set knob 1 for the bank. When the bank changes you hear one long tone: low for bank 1, an octave higher for bank 2, another octave higher for bank 3.
 3. Set knob 2 for the mode. You hear 1 to 8 short beeps for its place in the bank.
 4. **Turn knob 3 fully counter-clockwise.** The mode starts and is saved.
 
@@ -484,6 +484,104 @@ An envelope or accent CV into IN 2 makes some hits harder than others. With a ne
 
 ---
 
+## Bank 3: variants
+
+Each mode in bank 3 is one of the modes above with something changed. Only the differences are listed; everything else works as in the mode it comes from.
+
+## Bank 3, mode 1: CHORD 2
+
+CHORD with twelve other chords on P2.
+
+| P2 zone | Chord | P2 zone | Chord |
+|---|---|---|---|
+| 1 | Stacked fifths | 7 | 7 sus 4 |
+| 2 | Stacked fourths | 8 | Major 7 #11 |
+| 3 | Add 9 | 9 | Minor 11 |
+| 4 | Minor add 9 | 10 | Augmented |
+| 5 | 6 | 11 | Whole tones |
+| 6 | Minor 6 | 12 | Semitone cluster |
+
+P1, P3 and IN 3 as in CHORD: root, waveform, next inversion. The zones run from open and consonant to dense and dissonant.
+
+## Bank 3, mode 2: VOWEL 2
+
+VOWEL with formants that follow the pitch instead of staying put. At C3 it sounds exactly like VOWEL; above and below, the whole sound is transposed. It is less a voice and more a resonant oscillator with five timbres, and it keeps its character over the whole pitch range.
+
+P1, P2, P3 and IN 3 as in VOWEL: pitch, vowel, size, size CV.
+
+## Bank 3, mode 3: WAVECHORD
+
+The chords of CHORD, played with the wavetables of WAVEGRAINS.
+
+| Control | Function |
+|---|---|
+| P1 / IN 1 | Root pitch, 1 V/oct. |
+| P2 / IN 2 | Chord, the same twelve as CHORD. |
+| P3 | Wavetable, 32 zones, the same tables in the same order as WAVEGRAINS. |
+| IN 3 | Each trigger: next inversion. |
+
+There is no sweep between neighbouring tables here: the tables change in steps.
+
+## Bank 3, mode 4: RESO
+
+NOISE with a resonant filter. It is noise only (no sine body), and P2 is the resonance instead of the mix.
+
+| Control | Function |
+|---|---|
+| IN 3 | Trigger. |
+| P1 / IN 1 | Tune: where the noise band sits, 260 Hz to about 4.8 kHz. |
+| P2 / IN 2 | Resonance. CCW: the plain noise band of NOISE. CW: a narrow, ringing, whistling peak. |
+| P3 | Decay, 10 ms to 4 s. Fully CW: always on. |
+
+Starting points
+
+- **Shaker:** P1 high, P2 at noon, P3 short.
+- **Wind:** P3 fully CW, P2 at 2 o'clock, slow LFO into IN 1.
+- **Zap:** P2 fully CW, P3 short, an envelope into IN 1.
+
+## Bank 3, mode 5: DRUM
+
+PLUCK turned into a drum. Each sample going round the string has a chance of being flipped upside down, which breaks the pitch up into noise.
+
+| Control | Function |
+|---|---|
+| IN 3 | Hit. |
+| P1 / IN 1 | Size. At low P2 it is still the pitch; as P2 rises it becomes how big and how long the drum is: low is large and long, high is small and short. |
+| P2 / IN 2 | String to drum. Fully CCW: a plucked string. A little: a buzzing, rattling string. CW: a burst of noise with no pitch. |
+| P3 | Sustain, as in PLUCK. With P2 turned up the sound is short whatever P3 says. |
+
+Brightness is fixed. The most interesting sounds are in the first third of P2.
+
+## Bank 3, mode 6: METAL
+
+FM with eight other ratios on P2, none of them harmonic: 1.19, 1.63, 2.09, 2.41, 2.76, 3.14, 4.23, 5.43. Bells, gongs, clangs.
+
+P1, P3 and IN 3 as in FM: pitch, decay (with pitch drop below noon, drone at fully CW), trigger. As in FM, the FM amount peaks in the middle of each P2 zone and is zero at its edges.
+
+## Bank 3, mode 7: ZAP
+
+KICK with a wider, slower drop: syndrum, laser, tom.
+
+| Control | Function |
+|---|---|
+| P2 / IN 2 | How far above the resting pitch a hit starts: none at CCW, four octaves at CW. The drop takes about 90 ms. |
+
+P1, P3 and IN 3 as in KICK: tune, decay, trigger.
+
+## Bank 3, mode 8: SUB
+
+KICK with no click. A deep, soft bass drum.
+
+- The level swells over 3 ms instead of jumping.
+- The sine is not restarted by a hit, so a new hit while the last one still rings is smooth too.
+- P2 sets a gentle drop: at most one octave, over about 90 ms.
+
+P1, P3 and IN 3 as in KICK: tune, decay, trigger.
+
+Starting point: P1 at 8 to 9 o'clock, P2 at 10 o'clock, P3 at noon.
+
+---
+
 ## Tuner
 
 For checking pitch tracking. The tuner is not in the normal firmware: it is a separate calibration build. Build with `make TUNER=1` (or, in the Arduino IDE, change `#define ENABLE_TUNE_MODE 0` to `1` near the top of `grains_multi.ino`) and flash it. That build starts in the tuner at every power-up, in place of the stored mode, and plays a plain tone that follows IN 1. Nothing is saved. When you are done, flash the normal build again.
@@ -526,12 +624,12 @@ If every note is off by the same amount, that is not a scale problem. Tune at th
 
 | Symptom | Cause |
 |---|---|
-| No sound in PLUCK, FM, FM-LOCK, NOISE, CLAPBELL, 909 or KICK | These wait for a trigger at IN 3 (FM, NOISE and KICK: or turn P3 fully CW for a drone). |
+| No sound in PLUCK, FM, FM-LOCK, NOISE, CLAPBELL, 909, KICK, RESO, DRUM, METAL, ZAP or SUB | These wait for a trigger at IN 3 (FM, NOISE, KICK, RESO, METAL, ZAP and SUB: or turn P3 fully CW for a drone). |
 | BYTEBEAT is silent | Some P3 positions are. Turn P3, or try another formula on P2. |
 | Mode will not change | Shake knob 3 wider and faster: three times back and forth, past 9 and 3 o'clock each time, no pause longer than half a second. Then finish by turning knob 3 fully counter-clockwise. |
 | The selection opens while playing | Knob 3 was swung widely back and forth three times in a row. Leave the knobs alone for 15 seconds and the mode carries on. |
 | Stuck in the selection (beeps, no sound) | Turn knob 3 up a little, then fully counter-clockwise. Or leave everything alone for 15 seconds. |
-| Cannot reach bank 2, or the mode you want | Something is patched into IN 1 or IN 2. Unplug it while choosing. |
+| Cannot reach bank 2 or 3, or the mode you want | Something is patched into IN 1 or IN 2. Unplug it while choosing. |
 | A plain tone plays instead of the mode | The tuner build is flashed. Flash the normal build (`make`, or `ENABLE_TUNE_MODE 0`). |
 | Pitch is flat with CV patched | P1 is not fully CW. |
 | Octaves get wider or narrower up the range | The scale needs trimming for your module. See "Trimming the 1 V/oct scale" under Tuner. |

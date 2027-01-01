@@ -1,44 +1,43 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>GRAINS Multi cheat sheet</title>
 <style>
-  @page { size: letter landscape; margin: 7mm; }
+  @page { size: letter landscape; margin: 6mm 7mm; }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { margin: 0; font: 8.7pt/1.24 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #111; }
+  body { margin: 0; font: 7.6pt/1.18 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #111; }
   .page { width: 265mm; margin: 0 auto; }
   header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #111; padding-bottom: 1px; }
   h1 { font-size: 14pt; margin: 0; }
   header span { font-size: 8pt; color: #444; }
-  .top { border: 1px solid #111; border-radius: 3px; padding: 1.2mm 2mm; margin: 2mm 0; }
+  .top { border: 1px solid #111; border-radius: 3px; padding: 1mm 2mm; margin: 1.5mm 0 1mm; }
   .steps { display: flex; gap: 5mm; flex-wrap: wrap; }
   .steps b { margin-right: 1mm; }
-  .strip { display: grid; grid-template-columns: repeat(16, 1fr); margin-top: 1.2mm; border: 1px solid #111; }
+  .strip { display: grid; margin-top: 1.2mm; border: 1px solid #111; }
   .strip div { text-align: center; padding: .5mm 0; border-right: 1px solid #111; font-size: 6.3pt; font-weight: 700; }
   .strip div:last-child { border-right: 0; }
   .strip div.b2 { border-left: 2px solid #111; }
-  .bank { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin: 1.6mm 0 .8mm; }
+  .bank { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin: 1.2mm 0 .6mm; }
   .bank em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: #444; margin-left: 2mm; }
   .strip b { display: block; font-size: 9pt; }
   .scale { display: flex; justify-content: space-between; font-size: 6.6pt; color: #444; margin-top: .4mm; }
   .modes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5mm; }
   .mode { border: 1px solid #111; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; }
-  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 9.4pt; white-space: nowrap; }
+  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 9pt; white-space: nowrap; }
   .mode h3 small { display: block; font-weight: 400; font-size: 7pt; opacity: .85; }
-  .row { padding: .9mm 1.5mm; border-top: 1px solid #ccc; }
+  .row { padding: .55mm 1.5mm; border-top: 1px solid #ccc; }
   .mode h3 + .row { border-top: 0; }
   .k { font-weight: 700; font-size: 7.7pt; letter-spacing: .03em; text-transform: uppercase; }
   .k em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: #444; }
-  .try { background: #eee; margin-top: auto; padding: .7mm 1.5mm; border-top: 1px solid #111; font-size: 8pt; }
-  footer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 2mm; border-top: 1px solid #111; padding-top: 1mm; font-size: 7.6pt; }
+  .try { background: #eee; margin-top: auto; padding: .5mm 1.5mm; border-top: 1px solid #111; font-size: 7.2pt; }
+  footer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 1.5mm; border-top: 1px solid #111; padding-top: .8mm; font-size: 7.2pt; }
 </style></head><body><div class="page">
   <header><h1>GRAINS Multi</h1>
     <span>P1 = knob 1 / IN 1 &nbsp;·&nbsp; P2 = knob 2 / IN 2 &nbsp;·&nbsp; P3 = knob 3 (no jack) &nbsp;·&nbsp; IN 3 = gate (no knob) &nbsp;·&nbsp; with a CV patched, the knob is its attenuator</span></header>
   <div class="top">
     <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> shake P3, three wide swings back and forth.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
-    <div class="strip"><div><b>1</b>CHORD</div><div><b>2</b>SUPERSAW</div><div><b>3</b>VOWEL</div><div><b>4</b>TERRAIN</div><div><b>5</b>PWM-SAW</div><div><b>6</b>TRI-SHAPE</div><div><b>7</b>WEST COAST</div><div><b>8</b>WAVEGRAINS</div><div class="b2"><b>1</b>PLUCK</div><div><b>2</b>BYTEBEAT</div><div><b>3</b>FM</div><div><b>4</b>FM-LOCK</div><div><b>5</b>NOISE</div><div><b>6</b>CLAPBELL</div><div><b>7</b>909</div><div><b>8</b>KICK</div></div>
-    <div class="scale"><span>bank 1: P1 left of centre, low tone, then 1–8 beeps</span><span>untouched 15 s = cancel</span><span>bank 2: P1 right of centre, high tone, then 1–8 beeps</span></div>
+    <div class="scale"><span>You hear the bank's tone, then 1–8 beeps: the mode's number in that bank.</span><span>Untouched for 15 s = cancel.</span></div>
   </div>
-<div class="bank">Bank 1 <em>oscillators · P1 left of centre · low tone</em></div>
+<div class="bank">Bank 1 <em>oscillators · P1 in its left third · low tone</em></div>
 <div class="modes">
 <div class="mode"><h3>1 CHORD <small>5 voices</small></h3><div class="row"><span class="k">P1 <em>root</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>chord, 12 zones</em></span> oct · 5th · sus2 · sus4 · min · maj · m7 · 7 · maj7 · m9 · maj9 · dim7</div><div class="row"><span class="k">P3 <em>wave</em></span> Sine · triangle · saw · square.</div><div class="row"><span class="k">IN 3 <em>inversion</em></span> Each trigger: next inversion.</div><div class="try">Saw into a filter. Clock IN 3 for movement.</div></div>
 <div class="mode"><h3>2 SUPERSAW <small>5 saws</small></h3><div class="row"><span class="k">P1 <em>pitch</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>detune</em></span> Unison → wide.</div><div class="row"><span class="k">P3 <em>mix</em></span> One saw → all five.</div><div class="row"><span class="k">IN 3 <em>restart</em></span> Hard attack.</div><div class="try">P3 CW, P2 10–11 o'clock, into a filter.</div></div>
@@ -49,7 +48,7 @@
 <div class="mode"><h3>7 WEST COAST <small>ring mod + fold</small></h3><div class="row"><span class="k">P1 <em>pitch</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>fold</em></span> </div><div class="row"><span class="k">P3 <em>interval</em></span> Second osc: unison → 2 octaves up, locked.</div><div class="row"><span class="k">IN 3 <em>restart</em></span> </div><div class="try">P2 past noon, P3 around 10 o'clock.</div></div>
 <div class="mode"><h3>8 WAVEGRAINS <small>32 wavetables</small></h3><div class="row"><span class="k">P1 <em>pitch</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>sweep</em></span> Toward the next table.</div><div class="row"><span class="k">P3 <em>table</em></span> Square at CCW, sine at ¼, saw at noon.</div><div class="row"><span class="k">IN 3 <em>restart</em></span> </div><div class="try">Step through P3, then LFO into IN 2.</div></div>
 </div>
-<div class="bank">Bank 2 <em>triggered voices · P1 right of centre · high tone</em></div>
+<div class="bank">Bank 2 <em>triggered voices · P1 in its middle third · middle tone</em></div>
 <div class="modes">
 <div class="mode"><h3>1 PLUCK <small>string</small></h3><div class="row"><span class="k">P1 <em>pitch</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>brightness</em></span> Dull → bright, noisy attack.</div><div class="row"><span class="k">P3 <em>sustain</em></span> Muted → long. Full CW rings on.</div><div class="row"><span class="k">IN 3 <em>pluck</em></span> </div><div class="try">Bass: P1 low, P2 10, P3 1 o'clock.</div></div>
 <div class="mode"><h3>2 BYTEBEAT <small>formula music</small></h3><div class="row"><span class="k">P1 <em>speed</em></span> Pitch and tempo together.</div><div class="row"><span class="k">P2 <em>formula</em></span> 8 zones.</div><div class="row"><span class="k">P3 <em>number</em></span> Changes the tune. Silent? Keep turning.</div><div class="row"><span class="k">IN 3 <em>restart</em></span> </div><div class="try">Pick with P2, sweep P3 slowly.</div></div>
@@ -60,5 +59,16 @@
 <div class="mode"><h3>7 909 <small>hats / ride / crash</small></h3><div class="row"><span class="k">P1 <em>sound</em></span> Closed hat · open hat · ride · crash. Read at the trigger.</div><div class="row"><span class="k">P2 <em>decay</em></span> Full CW: held.</div><div class="row"><span class="k">P3 <em>tune</em></span> Noon = original.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> New hit cuts the old.</div><div class="try">Stepped CV into IN 1 plays a hat pattern.</div></div>
 <div class="mode"><h3>8 KICK <small>bass drum</small></h3><div class="row"><span class="k">P1 <em>tune</em></span> Resting pitch, 1 V/oct.</div><div class="row"><span class="k">P2 <em>punch</em></span> How high each hit starts.</div><div class="row"><span class="k">P3 <em>decay</em></span> Full CW: held, a sine.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> </div><div class="try">P1 9 o'clock, P2 noon, P3 10 o'clock.</div></div>
 </div>
-  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Bank 2 waits for a trigger at IN 3 (all but BYTEBEAT).</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
+<div class="bank">Bank 3 <em>variants of the modes above · P1 in its right third · high tone</em></div>
+<div class="modes">
+<div class="mode"><h3>1 CHORD 2 <small>as CHORD</small></h3><div class="row"><span class="k">P2 <em>chord, 12 zones</em></span> 5ths · 4ths · add9 · m add9 · 6 · m6 · 7sus4 · maj7#11 · m11 · aug · whole tone · cluster</div><div class="row"><span class="k">P1, P3, IN 3</span> As CHORD.</div><div class="try">Open on the left, dense on the right.</div></div>
+<div class="mode"><h3>2 VOWEL 2 <small>as VOWEL</small></h3><div class="row"><span class="k"></span> Formants follow the pitch: same as VOWEL at C3, transposed elsewhere.</div><div class="row"><span class="k">All controls</span> As VOWEL.</div><div class="try">A resonant oscillator with five timbres.</div></div>
+<div class="mode"><h3>3 WAVECHORD <small>CHORD + tables</small></h3><div class="row"><span class="k">P1 <em>root</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>chord</em></span> The 12 of CHORD.</div><div class="row"><span class="k">P3 <em>table</em></span> The 32 of WAVEGRAINS. No sweep.</div><div class="row"><span class="k">IN 3 <em>inversion</em></span> </div><div class="try">Step P3 through the tables.</div></div>
+<div class="mode"><h3>4 RESO <small>as NOISE</small></h3><div class="row"><span class="k">P1 <em>tune</em></span> Where the noise sits.</div><div class="row"><span class="k">P2 <em>resonance</em></span> Plain band → ringing peak. Noise only.</div><div class="row"><span class="k">P3 <em>decay</em></span> Full CW: always on.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> </div><div class="try">Wind: P3 CW, P2 2 o'clock, LFO into IN 1.</div></div>
+<div class="mode"><h3>5 DRUM <small>as PLUCK</small></h3><div class="row"><span class="k">P1 <em>size</em></span> Pitch at low P2; then size and length.</div><div class="row"><span class="k">P2 <em>string → drum</em></span> CCW string · a little: rattle · CW noise burst.</div><div class="row"><span class="k">P3 <em>sustain</em></span> </div><div class="row"><span class="k">IN 3 <em>hit</em></span> </div><div class="try">Best in the first third of P2.</div></div>
+<div class="mode"><h3>6 METAL <small>as FM</small></h3><div class="row"><span class="k">P2 <em>timbre, 8 zones</em></span> 1.19 · 1.63 · 2.09 · 2.41 · 2.76 · 3.14 · 4.23 · 5.43. None harmonic.</div><div class="row"><span class="k">P1, P3, IN 3</span> As FM.</div><div class="try">Bells and gongs: long P3.</div></div>
+<div class="mode"><h3>7 ZAP <small>as KICK</small></h3><div class="row"><span class="k">P2 <em>drop</em></span> Up to 4 octaves, over 90 ms.</div><div class="row"><span class="k">P1, P3, IN 3</span> As KICK.</div><div class="try">Syndrum, laser, tom.</div></div>
+<div class="mode"><h3>8 SUB <small>as KICK</small></h3><div class="row"><span class="k"></span> No click: 3 ms swell, no restart of the sine.</div><div class="row"><span class="k">P2 <em>drop</em></span> Up to 1 octave, gentle.</div><div class="row"><span class="k">P1, P3, IN 3</span> As KICK.</div><div class="try">P1 9, P2 10, P3 12 o'clock.</div></div>
+</div>
+  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Bank 2 (but BYTEBEAT) and RESO to SUB wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
 </div></body></html>

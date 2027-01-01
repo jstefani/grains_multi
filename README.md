@@ -1,10 +1,10 @@
 # grains_multi
 
 A multi-mode firmware for the [Ginko Synthese GRAINS](https://www.ginkosynthese.com/) Eurorack module
-(Arduino Nano, ATmega328P). Sixteen sound modes in one flash, eight oscillators and eight triggered
-voices, chosen with the knobs at any time and remembered.
+(Arduino Nano, ATmega328P). Twenty-four sound modes in one flash: eight oscillators, eight triggered
+voices and eight variants of those, chosen with the knobs at any time and remembered.
 
-![The sixteen modes](img/overview.svg)
+![The twenty-four modes](img/overview.svg)
 
 | Bank | Mode | Name | What it is |
 |---|---|------|------------|
@@ -24,6 +24,17 @@ voices, chosen with the knobs at any time and remembered.
 | 2 | 6 | CLAPBELL | Hand clap and cowbell |
 | 2 | 7 | 909 | TR-909 hats, ride and crash from the original 6-bit sample data |
 | 2 | 8 | KICK | Sine bass drum with a pitch drop; also a plain sine oscillator |
+| 3 | 1 | CHORD 2 | CHORD with twelve other chords: fifths, fourths, add 9, clusters |
+| 3 | 2 | VOWEL 2 | VOWEL with formants that follow the pitch |
+| 3 | 3 | WAVECHORD | CHORD's chords played with the WAVEGRAINS tables |
+| 3 | 4 | RESO | NOISE with a resonant filter: shakers, wind, zaps |
+| 3 | 5 | DRUM | PLUCK as a Karplus-Strong drum |
+| 3 | 6 | METAL | FM with eight inharmonic ratios: bells, gongs |
+| 3 | 7 | ZAP | KICK with a wide, slow pitch drop: syndrum, laser, tom |
+| 3 | 8 | SUB | KICK with no click: a soft, deep bass drum |
+
+Bank 3 costs almost no flash: each of its modes reuses the code of a mode in bank 1 or 2 and
+changes a few parameters.
 
 Four more modes are in the source but switched off, because of the output limitation described
 under Hardware: CHAOS (a Lorenz attractor), LOGISTIC (a clocked chaotic CV), EUCLID (a Euclidean
@@ -98,7 +109,7 @@ for paths on your system.
 ## First steps
 
 1. Power up. The module starts in mode 1 (CHORD) and plays a chord straight away: knob 1 is the pitch, knob 2 the chord, knob 3 the waveform.
-2. To change mode, at any time **shake knob 3**: three quick, wide swings back and forth. Knob 1 now picks the bank (a low or high tone), knob 2 the mode within it (1–8 beeps). **Turn knob 3 fully counter-clockwise** to start that mode and save it.
+2. To change mode, at any time **shake knob 3**: three quick, wide swings back and forth. Knob 1 now picks the bank (a low, middle or high tone), knob 2 the mode within it (1–8 beeps). **Turn knob 3 fully counter-clockwise** to start that mode and save it.
 3. Read the [user guide](USER_GUIDE.md) for what each knob does in each mode.
 
 ## Choosing which modes are built
@@ -112,8 +123,8 @@ Near the top of `grains_multi.ino` is one list:
 
 Delete a line and that mode is gone from the build, with its code, tables and RAM. The order of the
 lines is the order on the knobs. From the command line: `make MODES="fm fm_lock noise clapbell"`.
-The default build fills the chip (all but a few dozen bytes of its 30.7 KB), 16 KB of it the 909
-samples; without the 909 mode it is 13.6 KB, which leaves room to add your own. [DESIGN.md](DESIGN.md) shows how.
+The default build nearly fills the chip (30.4 KB of 30.7 KB), 16 KB of it the 909 samples; without
+the 909 mode it is 13.5 KB, which leaves room to add your own. [DESIGN.md](DESIGN.md) shows how.
 
 ## The 909 mode and its sample data
 

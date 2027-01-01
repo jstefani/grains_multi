@@ -10,8 +10,8 @@ At the 31,372.5 Hz sample rate there are 510 CPU cycles per sample.
 
 | Build | Flash | RAM |
 |---|---|---|
-| default (16 modes) | 30.7 KB | 1067 B |
-| default without the 909 mode | 13.6 KB | 1067 B |
+| default (24 modes) | 30.4 KB | 1069 B |
+| default without the 909 mode | 13.5 KB | 1069 B |
 | fm, fm_lock, noise, clapbell | 6.1 KB | 50 B |
 | pwmsaw, trishape, westcoast, wavegrains | 5.3 KB | 37 B |
 | pluck only | 3.9 KB | 1067 B |
@@ -87,24 +87,57 @@ The pictures in `img/` used by the README and user guide come from `tools/gen_il
 - Removing a line removes the mode's code, private tables and RAM from the build.
 - Line order is knob order and beep count.
 - `make MODES="euclid logistic"` overrides the list without editing the file.
-- Up to 16 modes; the build stops with a message above that, or if the list is empty.
+- Up to 24 modes (three banks of eight); the build stops with a message above that, or if the
+  list is empty.
+- The banks are simply the list cut into eights. Leaving a mode out moves every later mode up one
+  place, across the bank boundaries too.
 - The default list is audio only. `MODE_chaos(X)`, `MODE_logistic(X)`, `MODE_euclid(X)` and
   `MODE_melody(X)` exist in the source but are not listed: control voltages and triggers need a
   DC-coupled output (see the README). `MODE_m909(X)` expands to nothing if
   `tr909_data.h` is deleted.
+
+### Variants (the third bank)
+
+A descriptor's last argument is a variant number. When a mode starts it is copied to `g_var`, and
+the mode's control routine and init may read it. Several entries of the list can therefore share
+one handler, control routine, init and state struct, and differ only in that number:
+
+    #define MODE_kick(X) X(22, kick, KickState, __vector_kick, kick_ctl, kick_init, KICK_PLAIN)
+    #define MODE_zap(X)  X(29, zap,  KickState, __vector_kick, kick_ctl, kick_init, KICK_ZAP)
+
+A variant costs its 8-byte table entry plus whatever its few branches cost; the eight modes of
+bank 3 together take about 600 bytes. Handlers do not read `g_var` themselves: the init or control
+routine turns it into a field of the state (a flag, a table offset, a coefficient), so a handler
+pays for a variant only where it has to. Each variant has its own EEPROM id. A variant needs its
+parent's code but not its parent's entry in the list.
+
+- **CHORD 2** offsets into a second half of the chord table. **WAVECHORD** makes CHORD's handler
+  read a WAVEGRAINS table instead of computing a waveform.
+- **VOWEL 2** scales the formant table by the pitch instead of by a constant.
+- **RESO** lowers the damping of NOISE's filter. The damping term uses only the top byte of the
+  band state (one multiply instead of two), and the noise is fed in quieter as the damping falls,
+  roughly as its square root, so the filter state stays in range and the level holds.
+- **DRUM** is the drum of the Karplus-Strong paper: a sample going round the loop is negated with
+  a probability set by knob 2.
+- **METAL** offsets into a second half of the FM ratio table. **FM-LOCK** is a variant too.
+- **ZAP** and **SUB** change the depth and rate of KICK's pitch drop; SUB also replaces the jump
+  of the envelope with a 3 ms ramp and leaves the phase alone on a trigger.
 
 ### Adding a mode
 
 Copy a small one (LOGISTIC is the shortest) and provide:
 
     struct MyState { ... uint8_t gate_prev, err; };       // private state, zeroed on entry
-    AUDIO_ISR(my) { OUT_LATCH(); MyState &s = ST(MyState); ... out16(sample, s.err); }
+    AUDIO_ISR(my) { OUT_LATCH(); ST_Y(MyState, s); ... out16(sample, s.err); }
     static void my_ctl(void)  { ... }                      // 977 Hz: read g_pot[], set parameters
     static void my_init(uint8_t gate) { ST(MyState).gate_prev = gate; }
-    #define MODE_my(X) X(16, my, MyState, __vector_my, my_ctl, my_init)   // 16 = a new, unused id
+    #define MODE_my(X) X(31, my, MyState, __vector_my, my_ctl, my_init, 0)   // 31 = a new, unused id; 0 = no variant
 
 then add `MODE_my(X)` to `MODE_LIST`. Rules that keep it working:
 
+- `ST_Y(MyState, s)` gives the handler its state through the Y register, so that each access is a
+  2-byte instruction instead of a 4-byte one. It saved 15 % of the size of most handlers. In a very
+  small handler plain `MyState &s = ST(MyState);` can come out smaller; try both.
 - No division, no 32-bit multiplies and no `analogRead` in the handler. Use the `mul_*` helpers;
   they compile to the hardware multiplier.
 - Keep the handler under about 400 cycles. The simulator reports the maximum per mode.
@@ -169,8 +202,7 @@ then add `MODE_my(X)` to `MODE_LIST`. Rules that keep it working:
   arithmetic, each with one knob-controlled constant.
 - **KICK.** A sine with a 24-bit phase. The audio handler only plays it and restarts the
   envelopes on a trigger; the pitch drop is stepped by the control routine (1 ms steps against a
-  drop of about 30 ms), and the handler reaches its state through the Y register. Both are there
-  for size: this mode had to fit in the last 600 bytes of flash.
+  drop of 30 ms or more), which keeps the handler small.
 - **909.** Excerpts of the TR-909 cymbal ROMs kept at their original 6 bits and packed
   four samples to three bytes. The start of each sound plays as recorded (verified bit-exact in
   the simulator); after that its second half loops back and forth under the firmware's own
