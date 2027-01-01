@@ -253,6 +253,16 @@ def t_pluck():
     check("pluck: the tail reaches true silence", np.ptp(seg(xs, 3.0, 4.0)) == 0)
     cd, cb = centroid(seg(tail(900, 0), 0.31, 0.45)), centroid(seg(tail(900, 1023), 0.31, 0.45))
     check("pluck: P2 sets brightness", cb > 1.15 * cd, "centroid %.0f vs %.0f Hz" % (cd, cb))
+    # the exciter at full brightness is the ramp plus 1.5 times as much noise.  The ramp is the same in
+    # every pluck and the noise is not, so the difference of two plucks' first periods is the noise alone.
+    def first_periods(a1):
+        x, _, _ = run("pluck", 1.2, "0:a0=900", f"0:a1={a1}", "0:a2=205", "300:g=1", "320:g=0", "800:g=1", "820:g=0", wav=uniq(f"px{a1}.wav"))
+        n = int(FS / (C1 * 2)) - 8
+        k = int(np.argmax(np.abs(seg(x, 0.299, 0.31).astype(int) - 128) > 2)) + int(0.299 * FS)   # where the first pluck starts
+        return [x[j:j + n].astype(float) - 128 for j in (k, k + int(round(0.5 * FS)))]         # the second, 0.5 s later (+-1 sample)
+    a, b = first_periods(1023); ramp, ramp2 = first_periods(0)
+    ratio = (a - b).std() / 2 ** 0.5 / ramp.std()
+    check("pluck: P2 fully CW adds 1.5 times as much noise as ramp to the pluck", 1.3 < ratio < 1.8 and np.median(np.abs(ramp - ramp2)) < 2, "noise / ramp = %.2f" % ratio)
 
 # -------------------------------------------------------------------- noise
 def t_noise():

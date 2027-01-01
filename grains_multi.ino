@@ -411,8 +411,10 @@ static uint8_t knob_zone(uint16_t p, uint8_t zones, uint8_t cur) {
   return cur;
 }
 
+/* Seed for a mode's noise generator: knob positions and the time.  Called from
+ * a mode's init, right after pots_seed(), so g_pot holds the readings << 6. */
 static uint16_t noise_seed(void) {
-  return (adc_raw(0) ^ (adc_raw(1) << 5) ^ (adc_raw(2) << 10) ^ TCNT1L) | 1;
+  return ((g_pot[0] >> 6) ^ (g_pot[1] >> 1) ^ (g_pot[2] << 4) ^ TCNT1L) | 1;
 }
 
 /* ================================================================== CHAOS
@@ -831,8 +833,8 @@ static void terr_init(uint8_t gate) {
 
 /* ================================================================== PLUCK
  * Karplus-Strong string.  A trigger fills one period of the delay line with
- * a ramp plus noise (as much noise as ramp when P2 is fully bright); after that the line recirculates through a symmetric
- * 3-tap low-pass (constant delay, so damping never detunes), a linear-
+ * a ramp plus noise (half as much noise again as ramp when P2 is fully
+ * bright); after that the line recirculates through a symmetric 3-tap low-pass (constant delay, so damping never detunes), a linear-
  * interpolated fractional tap for fine pitch, and a small loss.  The line is
  * 8-bit: writes are rounded stochastically, biased slightly toward zero, so
  * quiet tails keep decaying and always reach true silence.
@@ -871,10 +873,14 @@ AUDIO_ISR(pluck) {
     s.ph.l += s.inc;
     /* The exciter: one cycle of a falling ramp (a strong fundamental, always
      * at full strength) plus noise (bite and body; every pluck comes out a
-     * little different).  P2 adds the noise: none when dull, as much as the
-     * ramp itself when bright. */
-    y = (int16_t)(mul_s8_u8((int8_t)(r >> 8), (uint8_t)(252 - 4 * s.damp)) >> 1)
-      - (int16_t)((int16_t)(int8_t)s.ph.b3 << 7);
+     * little different).  P2 adds the noise: none when dull, 1.5 times the
+     * ramp when bright.  The two are summed at half scale and clipped, since
+     * together they can exceed full scale. */
+    y = mul_s8_u8((int8_t)(r >> 8), (uint8_t)(252 - 4 * s.damp)) >> 3;
+    y += (y << 1) - (int16_t)((int16_t)(int8_t)s.ph.b3 << 6);
+    if (y > 16383) y = 16383;
+    if (y < -16383) y = -16383;
+    y <<= 1;
   } else {
     uint16_t r = (w - s.len) & (PLUCK_N - 1);
     int8_t s0 = s.buf[(r + 1) & (PLUCK_N - 1)];
@@ -2100,11 +2106,8 @@ int main(void) {
     gap = 0;
     if (++hits == WIGGLE_HITS) {
       uint8_t sel = select_mode(mode);
-      if (eeprom_read_byte(EE_MAGIC_ADDR) != EE_MAGIC
-          || eeprom_read_byte(EE_MODE_ADDR) != mode_id(sel)) {
-        eeprom_update_byte(EE_MODE_ADDR, mode_id(sel));     /* only on a deliberate change */
-        eeprom_update_byte(EE_MAGIC_ADDR, EE_MAGIC);
-      }
+      eeprom_update_byte(EE_MODE_ADDR, mode_id(sel));       /* update: writes only if the */
+      eeprom_update_byte(EE_MAGIC_ADDR, EE_MAGIC);          /* byte differs, so only on a change */
       mode = sel;
       mode_start(mode);
       hits = 0;

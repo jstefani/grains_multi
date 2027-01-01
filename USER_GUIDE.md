@@ -282,7 +282,7 @@ A plucked string. One trigger in, one pluck out.
 | Control | Function |
 |---|---|
 | P1 / IN 1 | Pitch. 1 V/oct, C1 at 0 V up to C6 at 5 V. |
-| P2 / IN 2 | Brightness. CCW: soft and dull, like a thumb. CW: bright, with noise added to the pluck itself for a fuller, louder note with more bite, like a pick. |
+| P2 / IN 2 | Brightness. CCW: soft and dull, like a thumb. CW: bright, with a strong burst of noise added to the pluck itself for a fuller, louder note with more bite, like a pick. |
 | P3 | Sustain. CCW: short, muted. CW: long. Fully CW: rings almost indefinitely. |
 | IN 3 | Pluck. |
 
