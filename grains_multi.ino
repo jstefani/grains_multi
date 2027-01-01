@@ -73,6 +73,7 @@
                      /* tr909_data.h is deleted (see README).                */ \
   MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */ \
   /* bank 3: variants.  Each reuses the code of a mode above and needs it. */ \
+  MODE_reso(X)       /* NOISE with a resonant filter                        */ \
   MODE_drum(X)       /* PLUCK as a Karplus-Strong drum                      */ \
   MODE_metal(X)      /* FM with eight inharmonic ratios                     */ \
   MODE_zap(X)        /* KICK with a wide, slow drop                         */ \
@@ -973,6 +974,10 @@ static void pluck_init(uint8_t gate) {
  *   P3      decay 10 ms .. 4 s; fully CW = held open (noise source)
  * With P2 fully CCW and P3 fully CW this is a plain 1 V/oct sine oscillator.
  *   IN3     trigger (rising edge)
+ * Variant:
+ *   RESO  noise only, and P2 is the resonance of its filter instead of the
+ *         mix: from the plain band (CCW) to a ringing, whistling peak at the
+ *         pitch of P1 + 3 octaves (CW).  Shakers, wind, zaps.
  */
 struct NoiseState {
   U32      ph;
@@ -982,6 +987,8 @@ struct NoiseState {
   int16_t  low, band;        /* state-variable filter                         */
   uint16_t lfsr;
   uint8_t  f, mix, gain;
+  uint8_t  damp;             /* filter damping, /256: 128 = the plain band    */
+  uint8_t  drive;            /* noise level into the filter                   */
   uint8_t  gate_prev, err;
 };
 
@@ -999,18 +1006,20 @@ AUDIO_ISR(noise) {
   BARRIER();
   uint16_t r = s.lfsr * 25173u + 13849u;                    /* LCG: cheap white noise */
   s.lfsr = r;
-  /* state-variable filter, damping 0.5, band-pass output */
+  /* state-variable filter, band-pass output.  Damping 0.5 (RESO: less), and
+   * the noise goes in quieter the less damping there is, to keep the level. */
   uint8_t f = s.f;
   int16_t band = s.band;
   int16_t low = s.low + (int16_t)(mulq(band, f) << 1);
-  int16_t high = ((int16_t)(int8_t)(r >> 8) << 5) - low - (band >> 1);
+  int16_t high = (mul_s8_u8((int8_t)(r >> 8), s.drive) >> 3) - low
+               - mul_s8_u8((int8_t)(band >> 8), s.damp);    /* top byte of band is enough here */
   band += (int16_t)(mulq(high, f) << 1);
   s.low = low;
   s.band = band;
   band = mulq(band, s.gain);                                /* level make-up */
   if (band > 1023) band = 1023;
   if (band < -1023) band = -1023;
-  int8_t nz = (int8_t)((int16_t)(band << 5) >> 8);
+  int8_t nz = (int8_t)(band >> 3);
   uint8_t m = s.mix;
   int8_t o = (int8_t)((int16_t)(mul_s8_u8(sine8(s.ph.b3), (uint8_t)(255 - m)) + mul_s8_u8(nz, m)) >> 8);
   out16(mul_s8_u8(o, e8), s.err);
@@ -1030,6 +1039,14 @@ static void noise_ctl(void) {
    * oscillator when P3 holds the envelope open), the last 6 % noise alone */
   uint16_t a = g_pot[CH_IN2] >> 6;
   uint8_t mix = a < 64 ? 0 : a > 960 ? 255 : (uint8_t)(((a - 64) * 73) >> 8);
+  uint8_t damp = 128, drive = 255;
+  if (g_var) {                                              /* RESO */
+    mix = 255;
+    damp = 134 - (uint8_t)(a >> 3);                         /* 134 .. 7 */
+    drive = (uint8_t)(((uint16_t)(damp + 32) * 393) >> 8);  /* ~ sqrt of the damping: 255 .. 60 */
+    if (f > 110) f = 110;                                   /* stays stable with little damping */
+  }
+  ST(NoiseState).damp = damp; ST(NoiseState).drive = drive;
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     ST(NoiseState).inc = inc; ST(NoiseState).f = (uint8_t)f;
     ST(NoiseState).gain = (uint8_t)gain;
@@ -1043,7 +1060,8 @@ static void noise_init(uint8_t gate) {
   ST(NoiseState).lfsr = noise_seed();
   ST(NoiseState).gate_prev = gate;
 }
-#define MODE_noise(X) X(7, noise, NoiseState, __vector_noise, noise_ctl, noise_init, 0)
+#define MODE_noise(X) X(7,  noise, NoiseState, __vector_noise, noise_ctl, noise_init, 0)
+#define MODE_reso(X)  X(26, reso,  NoiseState, __vector_noise, noise_ctl, noise_init, 1)
 
 /* ================================================================= MELODY
  * Turing-machine melody.  Each clock rotates the 16-bit register (mutating it

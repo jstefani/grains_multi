@@ -14,13 +14,13 @@ MODES = {"chaos": 1, "fm": 2, "fmlock": 3, "euclid": 4, "terrain": 5,
          "pluck": 6, "noise": 7, "melody": 8, "logistic": 9, "cym": 10,
          "supersaw": 11, "vowel": 12, "chord": 13, "clapbell": 14, "bytebeat": 15,
          "pwmsaw": 16, "westcoast": 18, "trishape": 19, "wavegrains": 21, "kick": 22,
-         "drum": 27, "metal": 28, "zap": 29, "sub": 30}
+         "reso": 26, "drum": 27, "metal": 28, "zap": 29, "sub": 30}
 # test names of the modes in the default MODE_LIST, in order
 DEFAULT_MODES = "chord supersaw vowel terrain pwmsaw trishape westcoast wavegrains pluck bytebeat fm fmlock noise clapbell"
 HAVE_909 = os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tr909_data.h"))
 if HAVE_909: DEFAULT_MODES += " cym"          # the optional sample mode
 DEFAULT_MODES += " kick"
-DEFAULT_MODES += " drum metal zap sub"               # bank 3: variants of the modes above
+DEFAULT_MODES += " reso drum metal zap sub"               # bank 3: variants of the modes above
 EE_MAGIC = 0x48
 
 _n = itertools.count()

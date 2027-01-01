@@ -372,6 +372,25 @@ def t_kick_variants():
     f = freq(seg(x, 0.3, 1.3))
     check("sub: P1 sets the resting pitch", abs(1200 * np.log2(f / (C1 * 8))) < 25, "%.1f Hz" % f)
 
+def t_noise_reso():
+    x, st, _ = run("reso", 1.5, "0:a0=400", "0:a1=800", "0:a2=800", "300:g=1", "320:g=0", wav=uniq("nr.wav"))
+    check("reso: silent until triggered, then decays to silence",
+          np.ptp(seg(x, 0.15, 0.299)) == 0 and np.ptp(seg(x, 0.3, 0.35)) > 100 and np.ptp(seg(x, 1.3, 1.5)) <= 2)
+    check("reso: ISR fits", st["audio_isr_max"] < 450 and st["isr_load"] < 82, "max %d cycles, load %.0f%%" % (st["audio_isr_max"], st["isr_load"]))
+    def band(a1, a2):
+        x, _, _ = run("reso", 1.0, "0:a0=1020", f"0:a1={a1}", f"0:a2={a2}", wav=uniq(f"nr{a1}_{a2}.wav"))
+        y = seg(x, 0.3, 1.0).astype(float) - 128
+        sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2; f = np.fft.rfftfreq(len(y), 1 / FS)
+        c = (sp * f).sum() / sp.sum()
+        return c, ((sp * (f - c) ** 2).sum() / sp.sum()) ** 0.5, y.std()
+    wide, narrow = band(0, 409), band(1023, 409)
+    check("reso: P2 narrows the noise to a peak, at a similar level", narrow[1] < 0.5 * wide[1] and 0.5 < narrow[2] / wide[2] < 2,
+          "bandwidth %.0f -> %.0f Hz, rms %.0f -> %.0f" % (wide[1], narrow[1], wide[2], narrow[2]))
+    lo, hi = band(1023, 0), band(1023, 818)
+    check("reso: the peak follows P1", lo[0] < 500 and hi[0] > 8 * lo[0], "centroid %.0f and %.0f Hz" % (lo[0], hi[0]))
+    lv = [band(1023, a2)[2] for a2 in (0, 409, 818, 1023)]
+    check("reso: stays stable and usable across the tune range at full resonance", min(lv) > 25 and max(lv) < 3 * min(lv), "rms %.0f / %.0f / %.0f / %.0f" % tuple(lv))
+
 # ------------------------------------------------------------------- melody
 SEMI = 13107 / 12
 def notes(x, n, period=0.1, start=0.3):
@@ -887,7 +906,7 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_metal, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_pluck_drum, t_noise, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_pluck_drum, t_noise, t_noise_reso, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
@@ -895,7 +914,7 @@ NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_metal: "metal", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
-         t_pluck: "pluck", t_pluck_drum: "drum", t_noise: "noise", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
+         t_pluck: "pluck", t_pluck_drum: "drum", t_noise: "noise", t_noise_reso: "reso", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
 
