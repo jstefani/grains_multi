@@ -73,6 +73,7 @@
                      /* tr909_data.h is deleted (see README).                */ \
   MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */ \
   /* bank 3: variants.  Each reuses the code of a mode above and needs it. */ \
+  MODE_drum(X)       /* PLUCK as a Karplus-Strong drum                      */ \
   MODE_metal(X)      /* FM with eight inharmonic ratios                     */ \
   MODE_zap(X)        /* KICK with a wide, slow drop                         */ \
   MODE_sub(X)        /* KICK with a soft attack: no click                   */
@@ -860,6 +861,12 @@ static void terr_init(uint8_t gate) {
  *   IN2/P2  brightness (CCW soft and dull, CW bright with a noisy attack)
  *   P3      sustain (CCW short .. CW long; fully CW = no loss)
  *   IN3     pluck (rising edge)
+ * Variant:
+ *   DRUM  the Karplus-Strong drum: each sample going round the loop has a
+ *         chance of being turned upside down, which breaks the pitch up into
+ *         noise.  P2 sets that chance, 0 (a string) .. 1 in 2 (a drum with no
+ *         pitch left).  The flips also shorten the sound, more so at a high
+ *         P1, so P1 becomes the size of the drum.  Brightness is fixed.
  */
 struct PluckState {
   uint16_t w;                /* write index                                   */
@@ -867,6 +874,7 @@ struct PluckState {
   uint8_t  frac;             /* ... plus frac/256                             */
   uint8_t  damp;             /* loop filter [c, 1-2c, c], c = damp/256        */
   uint8_t  loss;             /* per-pass loss, /4096                          */
+  uint8_t  flip;             /* DRUM: chance of a sign flip in the loop, /256 */
   uint16_t exc;              /* excitation samples still to write             */
   uint16_t lfsr;
   uint16_t rnd;              /* rounding dither                               */
@@ -912,6 +920,7 @@ AUDIO_ISR(pluck) {
                + (int16_t)((int16_t)(s1 + s3 - 2 * s2) * (int16_t)c);
     y = fa + (int16_t)(mulq((fb >> 1) - (fa >> 1), s.frac) << 1);
     y -= mulq(y, s.loss) >> 4;
+    if ((uint8_t)(s.rnd >> 8) < s.flip) y = -y;
   }
   BARRIER();
   {
@@ -942,7 +951,9 @@ static void pluck_ctl(void) {
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     ST(PluckState).len = len; ST(PluckState).frac = (uint8_t)l;
     ST(PluckState).inc = inc;
-    ST(PluckState).damp = (uint8_t)((uint8_t)~(g_pot[CH_IN2] >> 8) >> 2);   /* 0 .. 63 */
+    uint8_t p2 = (uint8_t)(g_pot[CH_IN2] >> 8);
+    if (g_var) { ST(PluckState).flip = p2 >> 1; p2 = 160; }
+    ST(PluckState).damp = (uint8_t)((uint8_t)~p2 >> 2);     /* 0 .. 63 */
     ST(PluckState).loss = (uint8_t)loss;
   }
 }
@@ -951,7 +962,8 @@ static void pluck_init(uint8_t gate) {
   ST(PluckState).lfsr = noise_seed();
   ST(PluckState).gate_prev = gate;
 }
-#define MODE_pluck(X) X(6, pluck, PluckState, __vector_pluck, pluck_ctl, pluck_init, 0)
+#define MODE_pluck(X) X(6,  pluck, PluckState, __vector_pluck, pluck_ctl, pluck_init, 0)
+#define MODE_drum(X)  X(27, drum,  PluckState, __vector_pluck, pluck_ctl, pluck_init, 1)
 
 /* ================================================================== NOISE
  * Noise / tone percussion: a sine "body" and band-passed noise share one

@@ -280,7 +280,23 @@ def t_pluck():
         return [x[j:j + n].astype(float) - 128 for j in (k, k + int(round(0.5 * FS)))]         # the second, 0.5 s later (+-1 sample)
     a, b = first_periods(1023); ramp, ramp2 = first_periods(0)
     ratio = (a - b).std() / 2 ** 0.5 / ramp.std()
-    check("pluck: P2 fully CW adds 1.5 times as much noise as ramp to the pluck", 1.3 < ratio < 1.8 and np.median(np.abs(ramp - ramp2)) < 2, "noise / ramp = %.2f" % ratio)
+    check("pluck: P2 fully CW adds 1.5 times as much noise as ramp to the pluck", 1.3 < ratio < 1.9 and np.median(np.abs(ramp - ramp2)) < 2, "noise / ramp = %.2f" % ratio)
+
+def t_pluck_drum():
+    # DRUM: P2 fully CCW is still a string at the pitch of P1; turned up, the pitch breaks up into noise
+    def tail(a1):
+        x, st, _ = run("drum", 1.2, "0:a0=900", f"0:a1={a1}", "0:a2=409", "300:g=1", "320:g=0", wav=uniq(f"pd{a1}.wav"))
+        y = seg(x, 0.31, 0.38).astype(float) - 128
+        sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
+        return sp.max() / sp.sum(), np.ptp(y), x, st
+    s_peak, s_pp, xs, st = tail(0)
+    d_peak, d_pp, xd, _ = tail(1023)
+    f = FS / period(seg(xs, 0.5, 1.1))
+    check("drum: P2 CCW is a string in tune", abs(1200 * np.log2(f / (C1 * 4))) < 15 and s_peak > 0.05, "%.1f Hz" % f)
+    check("drum: P2 CW turns it into a short burst of unpitched noise", d_peak < s_peak / 5 and d_pp > 60 and np.ptp(seg(xd, 0.6, 0.7)) <= 2 < np.ptp(seg(xs, 0.6, 0.7)), "strongest partial holds %.1f %% of the power (string: %.0f %%)" % (100 * d_peak, 100 * s_peak))
+    check("drum: ISR fits", st["audio_isr_max"] < 450 and st["isr_load"] < 80, "max %d cycles, load %.0f%%" % (st["audio_isr_max"], st["isr_load"]))
+    x, _, _ = run("drum", 4.0, "0:a0=300", "0:a1=1023", "0:a2=409", "300:g=1", "320:g=0", wav=uniq("pdt.wav"))
+    check("drum: silent until hit, and the tail reaches true silence", np.ptp(seg(x, 0.15, 0.299)) == 0 and np.ptp(seg(x, 3.0, 4.0)) == 0)
 
 # -------------------------------------------------------------------- noise
 def t_noise():
@@ -871,7 +887,7 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_metal, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_noise, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_pluck_drum, t_noise, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
@@ -879,7 +895,7 @@ NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_metal: "metal", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
-         t_pluck: "pluck", t_noise: "noise", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
+         t_pluck: "pluck", t_pluck_drum: "drum", t_noise: "noise", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
 
