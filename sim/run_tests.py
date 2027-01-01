@@ -313,6 +313,31 @@ def t_kick():
     check("kick: P2 sets how far above the resting pitch a hit starts", soft < 180 and hard > 2 * soft and abs(late - C1 * 4) < 5,
           "first 30 ms average %.0f Hz soft, %.0f Hz hard; %.0f Hz afterwards" % (soft, hard, late))
 
+def t_kick_variants():
+    def hit(mode, a1, *more, a0=700):
+        x, _, _ = run(mode, 0.9, f"0:a0={a0}", f"0:a1={a1}", "0:a2=205", "300:g=1", "320:g=0", *more, wav=uniq(f"kv{mode}{a1}{a0}{len(more)}.wav"))
+        return x
+    def avg_hz(x, t0, t1):
+        y = seg(x, t0, t1).astype(int) - 128
+        return np.sum((y[1:] >= 0) & (y[:-1] < 0)) / (t1 - t0)
+    # ZAP: the hit starts much higher than KICK's and is still coming down when KICK has landed
+    # (held open, so that the level does not get in the way of counting cycles)
+    k, z = hit("kick", 1023, a0=1020), hit("zap", 1023, a0=1020)
+    f = [avg_hz(z, 0.3, 0.33), avg_hz(k, 0.3, 0.33), avg_hz(z, 0.33, 0.36), avg_hz(k, 0.33, 0.36), avg_hz(z, 0.5, 0.8)]
+    check("zap: starts higher than KICK, drops for longer, lands on the same pitch", f[0] > 2 * f[1] and f[2] > 2 * f[3] and abs(f[4] - C1 * 2) < 5,
+          "first 30 ms %.0f vs %.0f Hz, next 30 ms %.0f vs %.0f Hz, then %.0f Hz" % tuple(f))
+    # SUB: no step in the waveform, neither at a hit nor at a second hit while the first still rings
+    again = ("450:g=1", "470:g=0")
+    step = lambda x: int(np.abs(np.diff(seg(x, 0.29, 0.6).astype(int))).max())
+    x = hit("sub", 1023, *again)
+    ks, ss = step(hit("kick", 1023, *again)), step(x)
+    check("sub: no click: the waveform never jumps, even when hit again while ringing", ss <= 8 and ks > 2 * ss, "largest sample-to-sample step %d (KICK: %d)" % (ss, ks))
+    check("sub: the level swells over ~3 ms and the hit decays to silence",
+          np.ptp(seg(x, 0.3, 0.3008)) < 40 and np.ptp(seg(x, 0.303, 0.33)) > 150 and np.ptp(seg(hit("sub", 0, a0=400), 0.8, 0.9)) <= 2)
+    x, _, _ = run("sub", 1.3, "0:a0=1020", "0:a1=0", "0:a2=614", wav=uniq("kvs.wav"))
+    f = freq(seg(x, 0.3, 1.3))
+    check("sub: P1 sets the resting pitch", abs(1200 * np.log2(f / (C1 * 8))) < 25, "%.1f Hz" % f)
+
 # ------------------------------------------------------------------- melody
 SEMI = 13107 / 12
 def notes(x, n, period=0.1, start=0.3):
@@ -828,7 +853,7 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_noise, t_kick, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_noise, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
@@ -836,7 +861,7 @@ NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
-         t_pluck: "pluck", t_noise: "noise", t_kick: "kick", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
+         t_pluck: "pluck", t_noise: "noise", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
 

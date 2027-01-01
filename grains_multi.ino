@@ -71,7 +71,10 @@
   MODE_clapbell(X)   /* hand clap and cowbell              1.1 KB           */ \
   MODE_m909(X)       /* TR-909 hats and cymbals, 16 KB.  Skipped if         */ \
                      /* tr909_data.h is deleted (see README).                */ \
-  MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */
+  MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */ \
+  /* bank 3: variants.  Each reuses the code of a mode above and needs it. */ \
+  MODE_zap(X)        /* KICK with a wide, slow drop                         */ \
+  MODE_sub(X)        /* KICK with a soft attack: no click                   */
 /* The default list is audio only.  In the source but not listed, because the
  * stock GRAINS output is AC-coupled (a series capacitor) and control signals
  * do not survive it well:
@@ -199,6 +202,11 @@ union U32 {
 
 static volatile uint16_t g_adc[4];        /* latest raw conversions            */
 static uint16_t          g_pot[3];        /* smoothed A0..A2, 0..65472         */
+/* Variant of the running mode, from its descriptor.  Several entries of the
+ * mode list can share one mode's handler, control routine, init and state and
+ * differ only in this number (0 = the plain mode); the mode's control routine
+ * and init read it.  That is how the third bank is built. */
+static uint8_t           g_var;
 static uint8_t           g_out;           /* next PWM value (audio modes)      */
 
 /* Each mode's audio routine is compiled as a complete interrupt handler
@@ -558,7 +566,7 @@ static void chaos_init(uint8_t gate) {
   chaos_seed();
   ST(ChaosState).gate_prev = gate;
 }
-#define MODE_chaos(X) X(1, chaos, ChaosState, __vector_chaos, chaos_ctl, chaos_init)
+#define MODE_chaos(X) X(1, chaos, ChaosState, __vector_chaos, chaos_ctl, chaos_init, 0)
 
 /* ===================================================================== FM
  * 2-operator FM drum voice after the Super Synthesis 2OPFM: the modulator
@@ -648,8 +656,8 @@ static void fm_lock_init(uint8_t gate) {
   ST(FmState).lock = 1;
   ST(FmState).gate_prev = gate;
 }
-#define MODE_fm(X)      X(2, fm,      FmState, __vector_fm, fm_ctl, fm_init)
-#define MODE_fm_lock(X) X(3, fm_lock, FmState, __vector_fm, fm_ctl, fm_lock_init)
+#define MODE_fm(X)      X(2, fm,      FmState, __vector_fm, fm_ctl, fm_init, 0)
+#define MODE_fm_lock(X) X(3, fm_lock, FmState, __vector_fm, fm_ctl, fm_lock_init, 0)
 
 /* ================================================================= EUCLID
  * Euclidean rhythm E(k, n) with a Turing-machine register of the same length
@@ -759,7 +767,7 @@ static void euc_init(uint8_t gate) {
   s.lfsr = noise_seed();
   s.gate_prev = gate;
 }
-#define MODE_euclid(X) X(4, euclid, EucState, __vector_euc, euc_ctl, euc_init)
+#define MODE_euclid(X) X(4, euclid, EucState, __vector_euc, euc_ctl, euc_init, 0)
 
 /* ================================================================ TERRAIN
  * Wave-terrain oscillator.  Two phase accumulators drive an orbit
@@ -833,7 +841,7 @@ static void terr_ctl(void) {
 static void terr_init(uint8_t gate) {
   ST(TerrState).gate_prev = gate;
 }
-#define MODE_terrain(X) X(5, terrain, TerrState, __vector_terr, terr_ctl, terr_init)
+#define MODE_terrain(X) X(5, terrain, TerrState, __vector_terr, terr_ctl, terr_init, 0)
 
 /* ================================================================== PLUCK
  * Karplus-Strong string.  A trigger fills one period of the delay line with
@@ -937,7 +945,7 @@ static void pluck_init(uint8_t gate) {
   ST(PluckState).lfsr = noise_seed();
   ST(PluckState).gate_prev = gate;
 }
-#define MODE_pluck(X) X(6, pluck, PluckState, __vector_pluck, pluck_ctl, pluck_init)
+#define MODE_pluck(X) X(6, pluck, PluckState, __vector_pluck, pluck_ctl, pluck_init, 0)
 
 /* ================================================================== NOISE
  * Noise / tone percussion: a sine "body" and band-passed noise share one
@@ -1017,7 +1025,7 @@ static void noise_init(uint8_t gate) {
   ST(NoiseState).lfsr = noise_seed();
   ST(NoiseState).gate_prev = gate;
 }
-#define MODE_noise(X) X(7, noise, NoiseState, __vector_noise, noise_ctl, noise_init)
+#define MODE_noise(X) X(7, noise, NoiseState, __vector_noise, noise_ctl, noise_init, 0)
 
 /* ================================================================= MELODY
  * Turing-machine melody.  Each clock rotates the 16-bit register (mutating it
@@ -1107,7 +1115,7 @@ static void melody_init(uint8_t gate) {
   s.scale = 0xFF;                   /* forces the note table to be built */
   s.gate_prev = gate;
 }
-#define MODE_melody(X) X(8, melody, MelState, __vector_melody, melody_ctl, melody_init)
+#define MODE_melody(X) X(8, melody, MelState, __vector_melody, melody_ctl, melody_init, 0)
 
 /* =============================================================== LOGISTIC
  * Logistic map  x <- r x (1 - x), one iteration per clock: the textbook
@@ -1173,7 +1181,7 @@ static void logi_init(uint8_t gate) {
   ST(LogiState).x = 19661;                                  /* x0 = 0.3 */
   ST(LogiState).gate_prev = gate;
 }
-#define MODE_logistic(X) X(9, logistic, LogiState, __vector_logi, logi_ctl, logi_init)
+#define MODE_logistic(X) X(9, logistic, LogiState, __vector_logi, logi_ctl, logi_init, 0)
 
 /* ==================================================================== 909
  * The sample data (tr909_data.h) is Roland's, not covered by the GPL above.
@@ -1267,7 +1275,7 @@ static void cym_ctl(void) {
 static void cym_init(uint8_t gate) {
   ST(CymState).gate_prev = gate;
 }
-#define MODE_m909(X) X(10, m909, CymState, __vector_cym, cym_ctl, cym_init)
+#define MODE_m909(X) X(10, m909, CymState, __vector_cym, cym_ctl, cym_init, 0)
 #else
 #define MODE_m909(X)                /* tr909_data.h not present: mode left out */
 #endif
@@ -1326,7 +1334,7 @@ static void ssaw_ctl(void) {
 static void ssaw_init(uint8_t gate) {
   ST(SawState).gate_prev = gate;
 }
-#define MODE_supersaw(X) X(11, supersaw, SawState, __vector_ssaw, ssaw_ctl, ssaw_init)
+#define MODE_supersaw(X) X(11, supersaw, SawState, __vector_ssaw, ssaw_ctl, ssaw_init, 0)
 
 /* ================================================================== VOWEL
  * Formant voice in the manner of the original GRAINS: every pitch period
@@ -1394,7 +1402,7 @@ static void vowel_ctl(void) {
 }
 
 static void vowel_init(uint8_t) {}
-#define MODE_vowel(X) X(12, vowel, VowelState, __vector_vowel, vowel_ctl, vowel_init)
+#define MODE_vowel(X) X(12, vowel, VowelState, __vector_vowel, vowel_ctl, vowel_init, 0)
 
 /* ================================================================== CHORD
  * Five voices from one pitch.  Chords with fewer than five notes double the
@@ -1467,7 +1475,7 @@ static void chord_init(uint8_t gate) {
   s.chord = s.wave = 0xFF;          /* knob zones not chosen yet */
   s.gate_prev = gate;
 }
-#define MODE_chord(X) X(13, chord, ChordState, __vector_chord, chord_ctl, chord_init)
+#define MODE_chord(X) X(13, chord, ChordState, __vector_chord, chord_ctl, chord_init, 0)
 
 /* =============================================================== CLAPBELL
  * The two drum sounds the other modes cannot make.  Lower half of P2: a hand
@@ -1567,7 +1575,7 @@ static void clap_init(uint8_t gate) {
   ST(ClapState).lfsr = noise_seed();
   ST(ClapState).gate_prev = gate;
 }
-#define MODE_clapbell(X) X(14, clapbell, ClapState, __vector_clap, clap_ctl, clap_init)
+#define MODE_clapbell(X) X(14, clapbell, ClapState, __vector_clap, clap_ctl, clap_init, 0)
 
 /* =============================================================== BYTEBEAT
  * One-line formula music: a counter t runs up and a short integer formula
@@ -1628,7 +1636,7 @@ static void bbeat_init(uint8_t gate) {
   ST(ByteState).form = 0xFF;
   ST(ByteState).gate_prev = gate;
 }
-#define MODE_bytebeat(X) X(15, bytebeat, ByteState, __vector_bbeat, bbeat_ctl, bbeat_init)
+#define MODE_bytebeat(X) X(15, bytebeat, ByteState, __vector_bbeat, bbeat_ctl, bbeat_init, 0)
 
 /* ================================================================ PWM-SAW
  * After "PWM-SAW" for the GRAINS by Kassen Oud (GPL-2.0-or-later): a sawtooth
@@ -1674,7 +1682,7 @@ static void pwmsaw_ctl(void) {
   s.mix_b = mb; s.mix_a = 255 - mb;
 }
 static void pwmsaw_init(uint8_t gate) { ST(PwmSawState).rnd = 1; ST(PwmSawState).gate_prev = gate; }
-#define MODE_pwmsaw(X) X(16, pwmsaw, PwmSawState, __vector_pwmsaw, pwmsaw_ctl, pwmsaw_init)
+#define MODE_pwmsaw(X) X(16, pwmsaw, PwmSawState, __vector_pwmsaw, pwmsaw_ctl, pwmsaw_init, 0)
 
 /* ============================================================== TRI-SHAPE
  * After "Tri-Shape2" for the GRAINS by Kassen Oud (GPL-2.0-or-later): a
@@ -1734,7 +1742,7 @@ static void trishape_ctl(void) {
   s.pd = (uint8_t)(g_pot[CH_POT3] >> 8);
 }
 static void trishape_init(uint8_t gate) { ST(TriState).last = 127; ST(TriState).gate_prev = gate; }
-#define MODE_trishape(X) X(19, trishape, TriState, __vector_trishape, trishape_ctl, trishape_init)
+#define MODE_trishape(X) X(19, trishape, TriState, __vector_trishape, trishape_ctl, trishape_init, 0)
 
 /* ============================================================= WEST COAST
  * After "West Coast Osc" for the GRAINS by Kassen Oud (GPL-2.0-or-later):
@@ -1795,7 +1803,7 @@ static void westcoast_ctl(void) {
   }
 }
 static void westcoast_init(uint8_t gate) { ST(WestState).off_cur = 1; ST(WestState).gate_prev = gate; }
-#define MODE_westcoast(X) X(18, westcoast, WestState, __vector_westcoast, westcoast_ctl, westcoast_init)
+#define MODE_westcoast(X) X(18, westcoast, WestState, __vector_westcoast, westcoast_ctl, westcoast_init, 0)
 
 /* ============================================================= WAVEGRAINS
  * A bank of 32 very short wavetables, 16 steps each, most of them random
@@ -1871,7 +1879,7 @@ static void wavegrains_ctl(void) {
   s.sweep = (uint8_t)(g_pot[CH_IN2] >> 8);
 }
 static void wavegrains_init(uint8_t gate) { ST(WaveGrState).tab_a = 0xFF; ST(WaveGrState).gate_prev = gate; }
-#define MODE_wavegrains(X) X(21, wavegrains, WaveGrState, __vector_wavegrains, wavegrains_ctl, wavegrains_init)
+#define MODE_wavegrains(X) X(21, wavegrains, WaveGrState, __vector_wavegrains, wavegrains_ctl, wavegrains_init, 0)
 
 /* =================================================================== KICK
  * Bass drum: a sine whose pitch drops onto its resting note while it decays.
@@ -1880,14 +1888,23 @@ static void wavegrains_init(uint8_t gate) { ST(WaveGrState).tab_a = 0xFF; ST(Wav
  *           the drop itself always takes about 30 ms)
  *   P3      decay 10 ms .. 4 s; fully CW = held open (a sine oscillator)
  *   IN3     trigger (rising edge)
+ * Variants:
+ *   ZAP  the hit starts up to 4 octaves up and takes ~90 ms to come down:
+ *        syndrum, laser, tom.
+ *   SUB  no click at all: the level rises over 3 ms instead of jumping, the
+ *        sine is not restarted (a new hit swells from wherever it is), and
+ *        the drop is at most one octave over ~90 ms.
  */
 struct KickState {
   __uint24 ph, cur;          /* phase and its step now, 24 bits (0.002 Hz)    */
   U32      env;
   uint16_t rate;
   uint8_t  drop;             /* pitch envelope: 255 at a hit, falls to 0      */
+  uint8_t  soft;             /* SUB: hits fade in and do not restart the sine */
+  uint8_t  rise;             /* SUB: the level is on its way up               */
   uint8_t  gate_prev, err;
 };
+enum { KICK_PLAIN, KICK_ZAP, KICK_SUB };
 
 /* The handler only plays the sine and restarts the envelopes.  The pitch drop
  * is stepped by the control routine: 1 ms steps are far shorter than the drop,
@@ -1896,10 +1913,18 @@ AUDIO_ISR_SMALL(kick) {
   OUT_LATCH();
   ST_Y(KickState, s);
   uint8_t g = GATE_IN();
-  if (g && !s.gate_prev) { s.ph = 0; s.env.hi = 0xFFFF; s.drop = 255; }
+  if (g && !s.gate_prev) {
+    s.drop = 255;
+    if (s.soft) s.rise = 1;
+    else { s.ph = 0; s.env.hi = 0xFFFF; }
+  }
   s.gate_prev = g;
   uint8_t e8 = s.env.b3;
-  s.env.l -= mul_u16_u8(s.rate, e8);
+  if (s.rise) {
+    uint16_t e = s.env.hi + 768;                            /* full level in 85 samples */
+    if (e < 768) { e = 0xFFFF; s.rise = 0; }
+    s.env.hi = e;
+  } else s.env.l -= mul_u16_u8(s.rate, e8);
   s.ph += s.cur;
   out16(mul_s8_u8(sine8((uint8_t)(s.ph >> 16)), e8), s.err);
 }
@@ -1908,19 +1933,27 @@ static void kick_ctl(void) {
   KickState &s = ST(KickState);
   U32 cur;
   cur.l = pitch_inc(cv_pitch(g_pot[CH_IN1]));
-  /* a hit starts up to 7 x the resting frequency above it (3 octaves up) */
-  uint8_t d = s.drop;
-  cur.hi += mulhi(mulhi(cur.hi * 7, g_pot[CH_IN2]), (uint16_t)d << 8);
+  /* a hit starts up to 7 x the resting frequency above it (3 octaves up);
+   * ZAP 15 x (4 octaves), SUB 1 x (one octave) */
+  uint8_t d = s.drop, far = 7, slow = 3;
+  if (g_var) { slow = 5; far = g_var == KICK_ZAP ? 15 : 1; }
+  cur.hi += mulhi(mulhi(cur.hi * far, g_pot[CH_IN2]), (uint16_t)d << 8);
   uint16_t rate = decay_rate(g_pot[CH_POT3]);
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     s.cur = (__uint24)(cur.l >> 8); s.rate = rate;
-    if (s.drop == d) s.drop = d - (uint8_t)((d + 7) >> 3);  /* tau 8 ms; unless a hit just came */
+    /* tau 8 ms (variants 32 ms); unless a hit just came */
+    if (s.drop == d) s.drop = d - (uint8_t)((d + (uint8_t)((1 << slow) - 1)) >> slow);
     if (!rate) s.env.hi = 0xFFFF;
   }
 }
 
-static void kick_init(uint8_t gate) { ST(KickState).gate_prev = gate; }
-#define MODE_kick(X) X(22, kick, KickState, __vector_kick, kick_ctl, kick_init)
+static void kick_init(uint8_t gate) {
+  ST(KickState).gate_prev = gate;
+  ST(KickState).soft = g_var == KICK_SUB;
+}
+#define MODE_kick(X) X(22, kick, KickState, __vector_kick, kick_ctl, kick_init, KICK_PLAIN)
+#define MODE_zap(X)  X(29, zap,  KickState, __vector_kick, kick_ctl, kick_init, KICK_ZAP)
+#define MODE_sub(X)  X(30, sub,  KickState, __vector_kick, kick_ctl, kick_init, KICK_SUB)
 
 /* ================================================================== TUNER
  * Not a selectable mode and not in a normal build.  Built with
@@ -1959,7 +1992,7 @@ struct BeepState {
   uint8_t  on;
 };
 
-#define X(id, name, type, isr, ctl, init) type name;
+#define X(id, name, type, isr, ctl, init, var) type name;
 union ModeState {
   MODE_LIST(X)
   TuneState tune_;
@@ -1973,13 +2006,14 @@ struct ModeDef {
   void (*ctl)(void);
   void (*init)(uint8_t gate);
   uint8_t id;                       /* fixed per mode, stored in EEPROM */
+  uint8_t var;                      /* variant: see g_var */
 };
-#define X(id, name, type, isr, ctl, init) { isr, ctl, init, id },
+#define X(id, name, type, isr, ctl, init, var) { isr, ctl, init, id, var },
 static const ModeDef mode_tab[] PROGMEM = { MODE_LIST(X) };
 #undef X
 enum { NUM_MODES = sizeof mode_tab / sizeof mode_tab[0] };
 static_assert(NUM_MODES >= 1, "MODE_LIST is empty");
-static_assert(NUM_MODES <= 16, "more than 16 modes: P3 windows get too narrow to select");
+static_assert(NUM_MODES <= 3 * BANK_SIZE, "more than three banks of modes: the bank tone would go too high");
 
 /* ============================================================ mode switch */
 
@@ -2005,6 +2039,7 @@ static void mode_run(void (*isr)(void), void (*ctl)(void), void (*init)(uint8_t)
 
 static void mode_start(uint8_t m) {
   const ModeDef *d = &mode_tab[m];
+  g_var = pgm_read_byte(&d->var);
   mode_run((void (*)(void))pgm_read_ptr(&d->isr), (void (*)(void))pgm_read_ptr(&d->ctl),
            (void (*)(uint8_t))pgm_read_ptr(&d->init));
 }
