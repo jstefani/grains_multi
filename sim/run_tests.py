@@ -103,6 +103,24 @@ def t_fm_drone_ratios():
     p0 = partials(256)      # lobe boundary: index 0 -> pure carrier
     check("fm: index is 0 at lobe boundaries", np.all(np.abs(p0 - 1) < 0.05))
 
+def t_fm_metal():
+    # METAL: the same voice with eight inharmonic ratios.  With ratio r the sidebands sit at |1 +- n r| times the carrier.
+    # (P2 a little way into each lobe and a low carrier: few sidebands, none of them near the Nyquist frequency)
+    f0 = C1 * 2 ** (409 * 5 / 1024) * 0.9966
+    ok = True; detail = []
+    for lobe, r in ((0, 305 / 256), (3, 617 / 256), (7, 1390 / 256)):
+        x, _, _ = run("metal", 1.0, "0:a0=1020", f"0:a1={lobe * 128 + 14}", "0:a2=409", wav=uniq(f"fmm{lobe}.wav"))
+        sp, f = spectrum(seg(x, 0.3, 1.0))
+        ps = f[(sp > sp.max() * 0.25) & (f > 20)] / f0
+        want = np.array([abs(1 + n * r) for n in range(-8, 9)])
+        off = np.array([np.abs(want - p).min() for p in ps])
+        inharmonic = np.any(np.abs(ps - np.round(ps)) > 0.1)
+        ok &= len(ps) > 6 and np.all(off < 0.08) and inharmonic
+        detail.append("%.2f: %d partials" % (r, len(ps)))
+    check("metal: P2 picks inharmonic ratios, sidebands where that ratio puts them", ok, ", ".join(detail))
+    x, _, _ = run("metal", 1.5, "0:a0=400", "0:a1=448", "0:a2=614", "300:g=1", "320:g=0", wav=uniq("fmmt.wav"))
+    check("metal: silent until triggered, then decays to silence", np.ptp(seg(x, 0.15, 0.299)) == 0 and np.ptp(seg(x, 0.3, 0.35)) > 150 and np.ptp(seg(x, 1.3, 1.5)) <= 2)
+
 def t_fm_no_sweep_when_long():
     x, _, _ = run("fm", 1.5, "0:a0=600", "0:a1=130", "0:a2=614", "300:g=1", "320:g=0", wav=uniq("fns.wav"))
     a, b = freq(seg(x, 0.3, 0.36), lo=100), freq(seg(x, 0.6, 0.8), lo=100)
@@ -851,14 +869,14 @@ def t_no_dropped_samples():
     check("all modes: no dropped samples", worst[0] < 1020 and short < 30,
           "longest gap between audio interrupts %d cycles (%s); 510 nominal, 1020 would lose a sample" % worst)
 
-TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_lock,
+TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_metal, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
          t_pluck, t_noise, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
 NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_sync: "terrain",
-         t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
+         t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_metal: "metal", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
          t_pluck: "pluck", t_noise: "noise", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",

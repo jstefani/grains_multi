@@ -73,6 +73,7 @@
                      /* tr909_data.h is deleted (see README).                */ \
   MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */ \
   /* bank 3: variants.  Each reuses the code of a mode above and needs it. */ \
+  MODE_metal(X)      /* FM with eight inharmonic ratios                     */ \
   MODE_zap(X)        /* KICK with a wide, slow drop                         */ \
   MODE_sub(X)        /* KICK with a soft attack: no click                   */
 /* The default list is audio only.  In the source but not listed, because the
@@ -580,6 +581,10 @@ static void chaos_init(uint8_t gate) {
  *           Below noon it also adds a pitch drop that follows env^2 (up to
  *           one octave at CCW): short hits get the drum sweep, long ones don't.
  *   IN3     trigger (rising edge)
+ * Variants:
+ *   FM-LOCK  triggers are ignored while the voice still rings.
+ *   METAL    eight other ratios, none of them harmonic (1.19 1.63 2.09 2.41
+ *            2.76 3.14 4.23 5.43): bells, gongs, clangs.
  */
 struct FmState {
   U32      ph1, ph2;
@@ -591,10 +596,13 @@ struct FmState {
   uint8_t  gate_prev, err;
 };
 
-/* FM modulator:carrier ratios, Q8.8, one per "lobe" of P2 */
-static const uint16_t fm_ratio_tab[8] PROGMEM = {
+enum { FM_PLAIN, FM_LOCK, FM_METAL };
+/* FM modulator:carrier ratios, Q8.8, one per "lobe" of P2; METAL uses the second row */
+static const uint16_t fm_ratio_tab[16] PROGMEM = {
   128 /*0.5*/, 256 /*1*/, 512 /*2*/, 768 /*3*/, 1280 /*5*/,
   362 /*1.414*/, 896 /*3.5*/, 1825 /*7.13*/,
+  305 /*1.19*/, 417 /*1.63*/, 535 /*2.09*/, 617 /*2.41*/, 707 /*2.76*/,
+  804 /*3.14*/, 1083 /*4.23*/, 1390 /*5.43*/,
 };
 
 AUDIO_ISR(fm) {
@@ -629,7 +637,7 @@ static void fm_ctl(void) {
   uint16_t a1 = g_pot[CH_IN2] >> 6;
   uint8_t pos = a1 & 127;
   if (pos > 63) pos = 127 - pos;
-  uint32_t inc2 = (inc1 >> 8) * pgm_read_word(&fm_ratio_tab[a1 >> 7]);
+  uint32_t inc2 = (inc1 >> 8) * pgm_read_word(&fm_ratio_tab[(uint8_t)(a1 >> 7) + (g_var == FM_METAL ? 8 : 0)]);
   uint16_t p3 = g_pot[CH_POT3];
   uint16_t rate = decay_rate(p3);
   uint16_t a0 = p3 >> 6;
@@ -650,14 +658,12 @@ static void fm_ctl(void) {
 }
 
 static void fm_init(uint8_t gate) {
+  ST(FmState).lock = g_var == FM_LOCK;
   ST(FmState).gate_prev = gate;
 }
-static void fm_lock_init(uint8_t gate) {
-  ST(FmState).lock = 1;
-  ST(FmState).gate_prev = gate;
-}
-#define MODE_fm(X)      X(2, fm,      FmState, __vector_fm, fm_ctl, fm_init, 0)
-#define MODE_fm_lock(X) X(3, fm_lock, FmState, __vector_fm, fm_ctl, fm_lock_init, 0)
+#define MODE_fm(X)      X(2,  fm,      FmState, __vector_fm, fm_ctl, fm_init, FM_PLAIN)
+#define MODE_fm_lock(X) X(3,  fm_lock, FmState, __vector_fm, fm_ctl, fm_init, FM_LOCK)
+#define MODE_metal(X)   X(28, metal,   FmState, __vector_fm, fm_ctl, fm_init, FM_METAL)
 
 /* ================================================================= EUCLID
  * Euclidean rhythm E(k, n) with a Turing-machine register of the same length
