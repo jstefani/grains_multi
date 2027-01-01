@@ -2,7 +2,7 @@
 
 A multi-mode firmware for the [Ginko Synthese GRAINS](https://www.ginkosynthese.com/) Eurorack module
 (Arduino Nano, ATmega328P). Fifteen sound modes in one flash, eight oscillators and seven triggered
-voices, chosen with the knobs (at power-up, or any time with a held gate) and remembered.
+voices, chosen with the knobs at any time and remembered.
 
 ![The fifteen modes](img/overview.svg)
 
@@ -97,7 +97,7 @@ for paths on your system.
 ## First steps
 
 1. Power up. The module starts in mode 1 (CHORD) and plays a chord straight away: knob 1 is the pitch, knob 2 the chord, knob 3 the waveform.
-2. To change mode, either power up and **turn knob 3 within 3 seconds**, or at any time **hold IN 3 high for 2 seconds and then turn knob 3**. Knob 1 now picks the bank (a low or high tone), knob 2 the mode within it (1–8 beeps). **Turn knob 3 fully counter-clockwise** to start that mode and save it.
+2. To change mode, at any time **shake knob 3**: three quick, wide swings back and forth. Knob 1 now picks the bank (a low or high tone), knob 2 the mode within it (1–8 beeps). **Turn knob 3 fully counter-clockwise** to start that mode and save it.
 3. Read the [user guide](USER_GUIDE.md) for what each knob does in each mode.
 
 ## Choosing which modes are built

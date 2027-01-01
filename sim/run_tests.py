@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Regression tests: run the real firmware image in simavr and check what
 comes out of OCR2A.  Usage: sim/build.sh && make && python3 sim/run_tests.py"""
-import sys, os, shutil
+import sys, os, shutil, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -634,10 +634,12 @@ def t_boot_no_change():
     check("boot: untouched P3 never writes the EEPROM", e[0] == 0xFF and e[1] == 0xFF)
     first = DEFAULT_MODES.split()[0]
     check("boot: blank EEPROM starts the first mode in the list (%s), which sounds at once" % first, np.ptp(seg(x, 0.5, 4.0)) > 100)
-    ee = ee_file("terrain", "late.bin")
-    x, _, e = run(None, 6.0, "0:a0=100", "0:a1=0", "0:a2=409", "3500-4000:a0=100~900", ee=ee, wav=uniq("b1.wav"))
-    f = freq(seg(x, 5.0, 6.0))
-    check("boot: P3 moves after the 3 s window are just P3", e[1] == 5 and abs(f - C1 * 4) < 3 and np.ptp(seg(x, 3.0, 6.0)) > 200)
+    # there is no power-up gesture: knob 3 turned right after power-up, or later, is just knob 3
+    for tag, mv in (("early", "500-560:a0=100~900"), ("late", "3500-4000:a0=100~900")):
+        ee = ee_file("terrain", tag + ".bin")
+        x, _, e = run(None, 6.0, "0:a0=100", "0:a1=0", "0:a2=409", mv, ee=ee, wav=uniq("b1%s.wav" % tag))
+        f = freq(seg(x, 5.0, 6.0))
+        check("boot: knob 3 turned %s after power-up is just knob 3" % tag, e[1] == 5 and abs(f - C1 * 4) < 3 and np.ptp(seg(x, 1.0, 6.0)) > 200)
 
 def bursts(x, t0, t1):
     """tones finishing between t0 and t1 as (frequency, seconds) pairs"""
@@ -663,7 +665,12 @@ def heard(x, t0, t1):
     tones = [int(round(np.log2(f / 330.0))) for f, dur in bs if dur > 0.15]
     return tones, sum(1 for f, dur in bs if dur < 0.12 and 700 < f < 1100)
 
-SEL = ["0:a0=30", "500-560:a0=30~600"]          # power-up entry: knob 3 turned within 3 s
+def shake(t_end, first="hi", n=6, step=200, lo=100, hi=900):
+    """knob 3 jumping between its outer quarters: n arrivals `step` ms apart, the last at t_end ms"""
+    v = (hi, lo) if first == "hi" else (lo, hi)
+    return ["%d:a0=%d" % (t_end - (n - 1 - i) * step, v[i % 2]) for i in range(n)]
+
+SEL = ["0:a0=30"] + shake(3000) + ["3060:a0=600"]    # soon after power-up: knob 3 shaken, then left mid-travel
 def is_terrain(y, f0):
     """TERRAIN at this pitch: loud, and all strong partials are multiples of f0 (the fold can bury the fundamental)"""
     sp, f = spectrum(y)
@@ -674,53 +681,46 @@ def t_boot_select():
     names = DEFAULT_MODES.split()
     f_terr = C1 * 2 ** ((bank_knob(0) - 1) * 5 / 1024)    # in TERRAIN knob 1 is pitch
     ee = ee_file(None, "sel.bin")
-    x, _, e = run(None, 6.0, *SEL, "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), "3500:a0=0", ee=ee, wav=uniq("b2.wav"))
+    x, _, e = run(None, 8.5, *SEL, "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), "6000:a0=0", ee=ee, wav=uniq("b2.wav"))
     check("select: knob 1 left + knob 2 on TERRAIN's window + knob 3 to CCW stores it", e[0] == 0x48 and e[1] == MODES["terrain"], "eeprom %02x %02x" % (e[0], e[1]))
-    tones, count = heard(x, 0.57, 3.45)
+    tones, count = heard(x, 3.07, 5.95)
     check("select: announced by a low bank tone and its number of beeps", tones == [0] and count == TERR + 1, "bank tones %s, %d beeps" % (tones, count))
-    check("select: the chosen mode starts when knob 3 reaches CCW", is_terrain(seg(x, 4.0, 6.0), f_terr) and np.ptp(seg(x, 3.6, 3.8)) > 60)
+    check("select: the chosen mode starts when knob 3 reaches CCW", is_terrain(seg(x, 6.5, 8.5), f_terr) and np.ptp(seg(x, 6.1, 6.3)) > 60)
     x, _, e2 = run(None, 2.0, "0:a0=300", "0:a1=600", "0:a2=%d" % bank_knob(0), ee=ee, wav=uniq("b3.wav"))
     check("select: mode persists over a power cycle", e2[1] == MODES["terrain"] and is_terrain(seg(x, 0.5, 2.0), f_terr))
     ee = ee_file(None, "last.bin")
-    x, _, e = run(None, 6.0, *SEL, "0:a1=1010", "0:a2=%d" % bank_knob(NBANKS - 1), "4500:a0=0", ee=ee, wav=uniq("b9.wav"))
-    tones, count = heard(x, 0.57, 4.45)
+    x, _, e = run(None, 8.5, *SEL, "0:a1=1010", "0:a2=%d" % bank_knob(NBANKS - 1), "7000:a0=0", ee=ee, wav=uniq("b9.wav"))
+    tones, count = heard(x, 3.07, 6.95)
     check("select: knobs 1 and 2 fully CW select the last mode (%d, %s)" % (NMODES, names[-1]),
           e[1] == MODES[names[-1]] and tones == [NBANKS - 1] and count == (NMODES - 1) % BANK + 1, "mode id %d, bank tones %s, %d beeps" % (e[1], tones, count))
-    # sweeping knob 3 straight down to CCW at power-up must not count as a confirmation
+    # a shake that ends on the CCW end stop must not count as a confirmation
     ee = ee_file("fm", "acc.bin")
-    x, _, e = run(None, 5.0, "0:a0=600", "500-560:a0=600~0", "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), ee=ee, wav=uniq("b5.wav"))
-    check("select: knob 3 swept straight to CCW does not confirm anything", e[1] == MODES["fm"])
+    x, _, e = run(None, 7.5, "0:a0=600", *shake(3000, lo=0), "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), ee=ee, wav=uniq("b5.wav"))
+    check("select: a shake ending fully CCW does not confirm anything", e[1] == MODES["fm"])
 
-RT = ["0:a0=100", "4000:g=1", "6500-6560:a0=100~600"]   # running: IN3 held 2 s, then knob 3 turned
+RT = ["0:a0=100"] + shake(6500) + ["6560:a0=600"]   # running: knob 3 shaken, then left mid-travel
 def t_runtime_select():
     names = DEFAULT_MODES.split()
     f_terr = C1 * 2 ** ((bank_knob(0) - 1) * 5 / 1024)
     ee = ee_file("fm", "rt.bin")
     x, _, e = run(None, 11.0, *RT, "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), "9000:a0=0", ee=ee, wav=uniq("rt.wav"))
     tones, count = heard(x, 6.59, 8.95)
-    check("runtime select: hold IN3 2 s, turn knob 3, choose, knob 3 to CCW -> stored and running",
+    check("runtime select: shake knob 3, choose, knob 3 to CCW -> stored and running",
           e[1] == MODES["terrain"] and is_terrain(seg(x, 9.5, 11.0), f_terr) and tones == [0] and count == TERR + 1,
           "eeprom id %d, bank tones %s, %d beeps" % (e[1], tones, count))
-    check("runtime select: leaving does not depend on IN3 (still high throughout)", np.ptp(seg(x, 9.05, 9.2)) > 60)
-    # once confirmed, the selection is closed for good: with IN3 still high, turning knob 3 is
-    # just knob 3.  Only a new rise of IN3, held 2 s, can arm it again.
+    # once confirmed, knob 3 is an ordinary control again; only another shake reopens the selection
     ee = ee_file("fm", "rte.bin")
     # FM-LOCK is the target: it stays silent without triggers, so any tone heard later is the selection screen
-    names = DEFAULT_MODES.split()
     fl = names.index("fmlock")
     x, _, e = run(None, 26.0, *RT, "0:a1=%d" % knob_for(fl % BANK), "0:a2=%d" % bank_knob(fl // BANK), "9000:a0=0",
-                  "13000-13060:a0=0~700", "15000:a0=300",                   # IN3 still high: must stay in the mode
-                  "17000:g=0", "17500:g=1", "20500-20560:a0=300~800",       # fresh 2 s hold: opens again
+                  "13000-13060:a0=0~700", "15000:a0=300",                   # ordinary turns: must stay in the mode
+                  *shake(20500), "20560:a0=800",                            # a second shake: opens again
                   ee=ee, wav=uniq("rte.wav"))
-    quiet_after_confirm = heard(x, 12.9, 16.9)
+    quiet_after_confirm = heard(x, 12.9, 19.4)
     reopened = heard(x, 20.5, 24.0)
-    check("runtime select: after confirming, knob 3 no longer reopens it while IN3 stays high",
+    check("runtime select: after confirming, ordinary knob 3 turns do not reopen it",
           e[1] == MODES["fmlock"] and quiet_after_confirm == ([], 0), "tones heard afterwards: %s" % (quiet_after_confirm,))
-    check("runtime select: a fresh 2 s hold of IN3 opens it again", reopened[0] == [fl // BANK] and reopened[1] == fl % BANK + 1, "bank tones %s, %d beeps" % reopened)
-    # dropping IN3 does not end it; knob 3 to CCW does
-    ee = ee_file("fm", "rtb.bin")
-    x, _, e = run(None, 11.0, *RT, "0:a1=%d" % knob_for(TERR), "0:a2=%d" % bank_knob(0), "7000:g=0", "9000:a0=0", ee=ee, wav=uniq("rtb.wav"))
-    check("runtime select: releasing IN3 neither confirms nor cancels", e[1] == MODES["terrain"] and np.ptp(seg(x, 8.5, 8.9)) <= 1 and np.ptp(seg(x, 9.05, 9.2)) > 60)
+    check("runtime select: a second shake opens it again", reopened[0] == [fl // BANK] and reopened[1] == fl % BANK + 1, "bank tones %s, %d beeps" % reopened)
     # turning knob 2, then knob 1, re-announces
     ee = ee_file("fm", "rtc.bin")
     x, _, e = run(None, 13.0, *RT, "0:a1=%d" % knob_for(1), "0:a2=%d" % bank_knob(0), "8000-8060:a1=%d~%d" % (knob_for(1), knob_for(3)),
@@ -732,53 +732,48 @@ def t_runtime_select():
           "heard %s, %s, %s; ended on %s" % (h1, h2, h3, names[want]))
     # abandoned: no change for 15 s -> the previous mode resumes, nothing stored
     ee = ee_file("fm", "rtd.bin")
-    x, _, e = run(None, 24.0, "0:a0=1020", "4000:g=1", "6500-6560:a0=1020~700", "7000:a0=1020", "0:a1=130", "0:a2=409", ee=ee, wav=uniq("rtd.wav"))
+    x, _, e = run(None, 24.0, "0:a0=1020", *shake(6500, first="lo"), "7000:a0=1020", "0:a1=130", "0:a2=409", ee=ee, wav=uniq("rtd.wav"))
     check("runtime select: untouched for 15 s, it closes and the previous mode resumes", e[1] == MODES["fm"] and np.ptp(seg(x, 12.0, 20.0)) <= 1
           and np.ptp(seg(x, 22.5, 24.0)) > 100, "FM droning again by 22.5 s")
-    # a held gate without touching knob 3 changes nothing, however long
-    ee = ee_file("fm", "rt2.bin")
-    x, _, e = run(None, 10.0, "0:a0=1020", "0:a1=130", "0:a2=409", "4000:g=1", ee=ee, wav=uniq("rt2.wav"))
-    f = freq(seg(x, 8.5, 10.0))
-    check("runtime select: a gate held for 6 s alone does nothing", e[1] == MODES["fm"] and abs(f - C1 * 4) < 3, "still FM, %.1f Hz" % f)
-    ee = ee_file("fm", "rt3.bin")
-    x, _, e = run(None, 8.0, "0:a0=1020", "0:a1=130", "0:a2=409", "4000:g=1", "5000-5060:a0=1020~600", "5500:a0=1020", "5800:g=0",
-                  ee=ee, wav=uniq("rt3.wav"))
-    f = freq(seg(x, 6.5, 8.0))
-    check("runtime select: knob 3 turned after only 1 s of gate is just knob 3", e[1] == MODES["fm"] and abs(f - C1 * 4) < 3, "still FM, %.1f Hz" % f)
+    # everything short of the full shake is just knob 3.  FM with knob 3 fully CW drones at a known
+    # pitch; an opened selection would still be on screen (silent or beeping) when these runs end.
+    def stays_fm(name, tag, secs, *ev, **kw):
+        ee = ee_file("fm", tag + ".bin")
+        x, _, e = run(None, secs, "0:a0=1020", "0:a1=130", "0:a2=409", *ev, ee=ee, wav=uniq(tag + ".wav"), **kw)
+        f = freq(seg(x, secs - 1.5, secs))
+        check("runtime select: " + name, e[1] == MODES["fm"] and abs(f - C1 * 4) < 3, "still FM, %.1f Hz" % f)
+    stays_fm("one swing short of the shake does nothing", "rt2", 8.0, *shake(5000, first="lo", n=5), "6000:a0=1020")
+    stays_fm("swings with pauses between them do nothing", "rt3", 12.0, *shake(9000, first="lo", n=8, step=800), "9800:a0=1020")
+    stays_fm("a shake that stays inside the middle half does nothing", "rt5", 8.0, *shake(5000, first="lo", lo=300, hi=720), "6000:a0=1020")
+    stays_fm("IN3 held high, then knob 3 turned, does nothing", "rt6", 10.0, "4000:g=1", "6500-6560:a0=1020~600", "7500:a0=1020")
     ee = ee_file("fm", "rt4.bin")
     x, _, e = run(None, 9.0, "0:a0=900", "0:a1=130", "0:a2=409", "4000-8000:a0=900~100", ee=ee, clock="500,50,3500", wav=uniq("rt4.wav"))
     hits = [np.ptp(seg(x, 3.5 + 0.5 * i, 3.5 + 0.5 * i + 0.05)) > 100 for i in range(10)]
     check("runtime select: a clock with knob 3 moving never enters selection", e[1] == MODES["fm"] and all(hits), "FM still fires on all 10 clocks")
 
 def t_floating_in3():
-    # pulling the cable leaves IN3 floating, and a floating pin can stay "high"
-    ee = ee_file("fm", "fl2.bin")
-    x, _, e = run(None, 10.0, "0:a0=1020", "0:a1=130", "0:a2=409", "4000:g=1", "4100:g=2", "7000-7060:a0=1020~600", "7500:a0=1020",
-                  ee=ee, wav=uniq("fl2.wav"))
-    f = freq(seg(x, 8.5, 10.0))
-    check("floating IN3: a pin left floating high never starts a selection", e[1] == MODES["fm"] and abs(f - C1 * 4) < 3, "still FM, %.1f Hz" % f)
-    ee = ee_file("fm", "fl3.bin")
-    x, _, e = run(None, 4.0, "0:a0=1020", "0:a1=130", "0:a2=409", "0:g=1", "30:g=2", ee=ee, wav=uniq("fl3.wav"))
-    y = seg(x, 2.5, 4.0).astype(float) - 128
-    sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
-    check("floating IN3: floating high at power-up does not start the tuner", sp.max() / sp.sum() < 0.9 or abs(freq(seg(x, 2.5, 4.0)) - C1 * 4) < 3)
+    # pulling the cable leaves IN3 floating, and a floating pin can stay "high".  The firmware drains
+    # it, so the next gate is seen as a new rising edge: FM must fire on the second gate too.
+    x, _, e = run("fm", 4.0, "0:a0=500", "0:a1=130", "0:a2=409", "1000:g=1", "1100:g=2", "3000:g=1", "3100:g=2", wav=uniq("fl2.wav"))
+    first, before, second = np.ptp(seg(x, 1.0, 1.05)), np.ptp(seg(x, 2.8, 2.99)), np.ptp(seg(x, 3.0, 3.05))
+    check("floating IN3: a pin left floating high is drained, so the next gate still triggers",
+          first > 100 and second > 100 and before < second / 2, "peak-to-peak %d, then %d before and %d at the second gate" % (first, before, second))
 
 def t_tuner():
-    ee = ee_file("fm", "tune.bin")
-    x, _, e = run(None, 3.0, "0:a0=500", "0:a1=130", "0:a2=614", "0:g=1", ee=ee, wav=uniq("tu.wav"))
-    f = freq(seg(x, 2.0, 3.0)); exp = C1 * 8
-    check("tuner: IN3 held high through power-up gives the tuning tone", abs(1200 * np.log2(f / exp)) < 25 and e[1] == MODES["fm"] and np.ptp(seg(x, 2.0, 3.0)) > 240, "%.1f Hz" % f)
-    x, _, e = run(None, 3.0, "0:a0=500", "0:a1=130", "0:a2=614", "0:g=1", "1000:g=0", ee=ee, wav=uniq("tu2.wav"))
-    check("tuner: a shorter gate does not enter it", np.ptp(seg(x, 2.0, 3.0)) <= 2, "FM stayed silent")
-
-def t_tuner_core():
-    # works whatever modes are built: blank EEPROM, gate held through power-up
-    x, _, e = run(None, 3.0, "0:a0=500", "0:a1=900", "0:a2=614", "0:g=1", ee=ee_file(None), wav=uniq("tuc.wav"))
-    f = freq(seg(x, 2.0, 3.0)); exp = C1 * 8
-    y = seg(x, 2.0, 3.0).astype(float) - 128
+    # the tuner is a separate build (make TUNER=1) that starts in it; a normal build has no way in
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    out = os.path.join(root, "build", "tuner")
+    subprocess.run(["make", "-C", root, "TUNER=1", "OUT=" + out], capture_output=True, text=True, check=True)
+    x, _, e = run(None, 3.0, "0:a0=500", "0:a1=900", "0:a2=614", ee=ee_file(None), wav=uniq("tuc.wav"), image=os.path.join(out, "grains_multi.hex"))
+    f = freq(seg(x, 0.5, 3.0)); exp = C1 * 8
+    y = seg(x, 0.5, 3.0).astype(float) - 128
     sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
-    check("tuner: plain sine at the IN1 pitch, EEPROM untouched",
+    check("tuner build: plain sine at the IN1 pitch from power-up, EEPROM untouched",
           abs(1200 * np.log2(f / exp)) < 25 and sp.max() / sp.sum() > 0.3 and np.ptp(y) > 240 and e[0] == 0xFF, "%.1f Hz" % f)
+    ee = ee_file("fm", "tune.bin")
+    x, _, e = run(None, 4.0, "0:a0=1020", "0:a1=130", "0:a2=409", "0:g=1", ee=ee, wav=uniq("tu.wav"))
+    f = freq(seg(x, 2.5, 4.0))
+    check("normal build: IN3 held high through power-up just runs the stored mode", e[1] == MODES["fm"] and abs(f - C1 * 4) < 3, "still FM, %.1f Hz" % f)
 
 def t_no_dropped_samples():
     # the main loop must never hold interrupts off for a whole sample period
@@ -796,7 +791,7 @@ def t_no_dropped_samples():
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
          t_pluck, t_noise, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
-         t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_tuner_core, t_no_dropped_samples]
+         t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
 NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_sync: "terrain",
@@ -805,7 +800,7 @@ NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
          t_pluck: "pluck", t_noise: "noise", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
-         t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "full", t_tuner: "full", t_tuner_core: "", t_no_dropped_samples: ""}
+         t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
 
 if __name__ == "__main__":
     only = sys.argv[1:]

@@ -106,7 +106,7 @@ html = '''<!DOCTYPE html>
   <header><h1>GRAINS Multi</h1>
     <span>P1 = knob 1 / IN 1 &nbsp;·&nbsp; P2 = knob 2 / IN 2 &nbsp;·&nbsp; P3 = knob 3 (no jack) &nbsp;·&nbsp; IN 3 = gate (no knob) &nbsp;·&nbsp; with a CV patched, the knob is its attenuator</span></header>
   <div class="top">
-    <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> turn P3 within 3 s of power-up, <b>or</b> hold IN 3 high 2 s then turn P3.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
+    <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> shake P3, three wide swings back and forth.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
     <div class="strip">%s</div>
     <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–15 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
   </div>

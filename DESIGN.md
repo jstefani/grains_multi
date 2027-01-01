@@ -39,25 +39,27 @@ interrupt, so triggers, clocks and sync are accurate to one sample (32 µs).
 **State.** All mode state lives in one union generated from the mode list. Switching mode stops
 audio, zeroes the output and the union, runs the new mode's init, then starts its handler.
 
-**Mode selection.** There are two entry gestures. For the first three seconds after power-up the
-stored mode already runs while the main loop watches knob 3; a deliberate movement opens the
-selection. At any later time, IN 3 held high for two seconds arms the same watch, and a knob-3
-movement while it is still high opens it; a held gate alone does nothing, so a stuck or slow clock
-cannot change the mode. The two seconds only count from a fresh rise: after a selection closes,
-IN 3 must be seen low before it can arm another, so a gate left high cannot reopen it. In the
+**Mode selection.** There is one entry gesture, available at any time. The stored mode runs from
+power-up while the main loop watches knob 3 for a shake: `WIGGLE_HITS` (6) arrivals in alternating
+outer quarters of its travel (below `WIGGLE_LO`, above `WIGGLE_HI`), each within `WIGGLE_GAP`
+(0.6 s) of the one before. Knob 3 is the only control with no jack behind it, so no CV, gate,
+clock or floating input can produce the gesture, and it needs no voltage source. It takes full
+swings across half the travel, so no single noisy reading and no reading taken while the rails
+settle can open the selection, and there is no armed state that could linger. A pause resets the
+count, so slow sweeps never add up. In the
 selection the modes are in banks of `BANK_SIZE` (8): knob 1 picks
 the bank (a change sounds one long tone, an octave higher per bank), knob 2 picks the mode in it
-(announced by 1–8 short beeps), and knob 3 turned fully counter-clockwise confirms. Leaving does
-not depend on IN 3 at all. Two safeguards cover accidental entry: knob 3 must be seen away from
-its end stop, at least a second after entry, before fully CCW counts; and if the selection has not
+(announced by 1–8 short beeps), and knob 3 turned fully counter-clockwise confirms. Two
+safeguards cover accidental entry: knob 3 must be seen away from its end stop, at least a second after entry, before fully CCW counts; and if the selection has not
 changed for 15 s it closes and the previous mode resumes with nothing stored.
 The EEPROM holds a fixed id per mode, not a list position, so the remembered mode survives changes
-to the mode list. Nothing is written unless the mode actually changes. Holding IN 3 high for 1.5 s
-from power-up starts a plain sine tuner instead.
+to the mode list. Nothing is written unless the mode actually changes. A plain sine tuner exists
+only as a separate build (`ENABLE_TUNE_MODE`, `make TUNER=1`) that starts in it; a normal build
+has no gesture that depends on IN 3, so nothing patched there can change what the module runs.
 
 **The floating IN 3.** IN 3 has no path to ground when nothing is plugged in, so after a cable is
-pulled the pin can go on reading high on its own stray capacitance, so a later knob-3 movement
-could open the selection, and the modes could see a stuck gate. The ADC burst therefore converts the internal ground
+pulled the pin can go on reading high on its own stray capacitance, and the modes could see a
+stuck gate. The ADC burst therefore converts the internal ground
 reference immediately before A3. That empties the ADC's sample capacitor, and connecting it to A3
 then drains a floating pin within a few ticks, while a driven pin is topped up by its source at
 once. Nothing is ever driven onto the pin. Interrupts stay off for the ~10 µs the capacitor is
@@ -174,7 +176,7 @@ then add `MODE_my(X)` to `MODE_LIST`. Rules that keep it working:
 
 `VOCT_SPAN` (default 5120: five octaves across the full ADC range) sets the 1 V/oct scale.
 `cal_tab` adds a 17-point correction in 1/1024-octave units if a module's input network bends
-the scale. Use the tuner (IN 3 held high from power-up) with a tuner on the output, measure at
+the scale. Use the tuner build (`make TUNER=1`) with a tuner on the output, measure at
 0, 1, 2, 3 and 4 V, adjust, and reflash. The 10-bit ADC resolves 5.9 cents per step.
 
 ## Tests

@@ -33,7 +33,7 @@ PLUCK, and ROUNDHOUSE if it is kept. Non-drum modes would work in a slot too.
 The drum's own mode is the config mode: all three knobs are live there.
 
 1. In the drum's normal mode, dial in the sound.
-2. Open the mode selection in the usual way (hold IN 3 high for 2 s, then turn knob 3). The
+2. Open the mode selection in the usual way (shake knob 3). The
    firmware snapshots the three knobs at the 2-second mark, before anything moves.
 3. In the selection, knob 1 gets one more bank position past the last real bank: "store". There,
    knob 2 picks the kit slot (1 to 7 beeps).

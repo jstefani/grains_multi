@@ -35,10 +35,7 @@ The modes are in two banks of eight. **Knob 1 picks the bank, knob 2 picks the m
 | 7 | 7 | 7 WEST COAST | 15 909 |
 | 8 (fully CW) | 8 | 8 WAVEGRAINS | (the bank's last mode again) |
 
-**To open the selection**, either:
-
-- **At power-up:** turn knob 3 at least a tenth of a turn within 3 seconds, or
-- **Any time:** send a steady high voltage (a gate, or an offset of 3 V or more) into IN 3, hold it for 2 seconds, then turn knob 3 at least a tenth of a turn while IN 3 is still high.
+**To open the selection**, at any time: **shake knob 3**. Turn it quickly back and forth three times, each swing going past the 9 o'clock and 3 o'clock positions, without pausing for more than half a second. It does not need to reach the end stops. You hear the bank tone when the selection opens. Nothing needs to be patched.
 
 **Then:**
 
@@ -47,14 +44,13 @@ The modes are in two banks of eight. **Knob 1 picks the bank, knob 2 picks the m
 3. Set knob 2 for the mode. You hear 1 to 8 short beeps for its place in the bank.
 4. **Turn knob 3 fully counter-clockwise.** The mode starts and is saved.
 
-IN 3 plays no part once the selection is open: you can release it, leave it, or unplug it.
-
-Once you have confirmed, the selection is closed and knob 3 is an ordinary control again, even if IN 3 is still high. To open it another time, IN 3 has to go low first and then be held high for 2 seconds again.
+Once you have confirmed, the selection is closed and knob 3 is an ordinary control again. To open it another time, shake knob 3 again.
 
 Things to know
 
-- Holding IN 3 high does nothing by itself. Only the knob-3 turn that follows opens the selection, so a stuck gate cannot change your mode by accident.
-- If you do not touch knob 3 in the first 3 seconds after power-up, the last mode simply runs.
+- Only the shake opens the selection. Knob 3 has no jack, so no CV, gate or clock can do it, and neither can an ordinary turn, a slow sweep or a small wiggle around one spot.
+- At power-up the last mode simply runs.
+- Stop shaking when you hear the tone. If you carry on and hit the counter-clockwise end stop a second or more later, that counts as confirming.
 - **Changed your mind, or got here by accident?** Leave the knobs alone. If the choice has not changed for 15 seconds, the selection closes and the mode you were in carries on. Nothing is saved.
 - Sweeping knob 3 straight down to its end stop does not confirm. It has to be seen away from the end stop first, at least a second after the selection opened.
 - **If CVs are patched into IN 1 or IN 2**, those knobs only scale the CV. Fully CCW still works (bank 1, mode 1 of the bank). For anything else, unplug them while choosing, or make sure the CV is high.
@@ -462,7 +458,7 @@ All with P3 at noon (original pitch):
 
 ## Tuner
 
-For checking pitch tracking. Patch a constant high gate into IN 3 **before** powering up and leave it for 1.5 seconds. The module plays a plain tone that follows IN 1. Power-cycle to leave; nothing is saved.
+For checking pitch tracking. The tuner is not in the normal firmware: it is a separate calibration build. Build with `make TUNER=1` (or, in the Arduino IDE, change `#define ENABLE_TUNE_MODE 0` to `1` near the top of `grains_multi.ino`) and flash it. That build starts in the tuner at every power-up, in place of the stored mode, and plays a plain tone that follows IN 1. Nothing is saved. When you are done, flash the normal build again.
 
 Expected: 0 V = C1 (32.7 Hz), 1 V = C2, 2 V = C3, 3 V = C4, 4 V = C5, with P1 fully CW.
 
@@ -472,11 +468,11 @@ If octaves come out too narrow or too wide on your module, two values near the t
 
 You need a tuner that shows cents and a pitch CV source you trust.
 
-**Measure with the module in the case, on its normal power.** The pitch scale depends on the supply voltage, and USB power reads differently. So each round is: flash over USB, put the module back on its power, start the tuner, measure.
+**Measure with the module in the case, on its normal power.** The pitch scale depends on the supply voltage, and USB power reads differently. So each round is: flash the tuner build over USB, put the module back on its power, measure.
 
 **Step 1: overall scale (`VOCT_SPAN`, default 5120).**
 
-1. Start the tuner (above). P1 fully CW.
+1. Flash the tuner build (above) and power up. P1 fully CW.
 2. Send 1 V and note the pitch. Send 4 V and note the pitch. Stay away from 0 V and 5 V; the ends of the range are the least accurate.
 3. Work out the distance between the two in cents. It should be 3600 (three octaves).
 4. New value = current value × 3600 ÷ measured cents. Round to a whole number.
@@ -504,10 +500,11 @@ If every note is off by the same amount, that is not a scale problem. Tune at th
 |---|---|
 | No sound in PLUCK, FM, FM-LOCK, NOISE, CLAPBELL or 909 | These wait for a trigger at IN 3 (FM and NOISE: or turn P3 fully CW for a drone). |
 | BYTEBEAT is silent | Some P3 positions are. Turn P3, or try another formula on P2. |
-| Mode will not change | At power-up: turn knob 3 within 3 seconds, and far enough. While running: IN 3 must be held high for a full 2 seconds before you turn knob 3. Then finish by turning knob 3 fully counter-clockwise. |
+| Mode will not change | Shake knob 3 wider and faster: three times back and forth, past 9 and 3 o'clock each time, no pause longer than half a second. Then finish by turning knob 3 fully counter-clockwise. |
+| The selection opens while playing | Knob 3 was swung widely back and forth three times in a row. Leave the knobs alone for 15 seconds and the mode carries on. |
 | Stuck in the selection (beeps, no sound) | Turn knob 3 up a little, then fully counter-clockwise. Or leave everything alone for 15 seconds. |
 | Cannot reach bank 2, or the mode you want | Something is patched into IN 1 or IN 2. Unplug it while choosing. |
-| A plain tone plays instead of the mode | IN 3 was high during power-up (tuner). Remove the cable or stop the gate, power-cycle. |
+| A plain tone plays instead of the mode | The tuner build is flashed. Flash the normal build (`make`, or `ENABLE_TUNE_MODE 0`). |
 | Pitch is flat with CV patched | P1 is not fully CW. |
 | Octaves get wider or narrower up the range | The scale needs trimming for your module. See "Trimming the 1 V/oct scale" under Tuner. |
 | Notes slightly out of tune | The input resolves about 6 cents per step. Normal for this hardware. |

@@ -88,13 +88,17 @@
 #define ADC_PRESCALE_BITS (_BV(ADPS2) | _BV(ADPS0)) /* /32: 500 kHz, ~26 us/conv */
 #define CTL_DIV        16      /* control rate = 15625 / 16 = 977 Hz (Timer1 ticks) */
 #define CTL_HZ         977
-#define BOOT_WINDOW    (3 * CTL_HZ)      /* P3 must move within 3 s of power-up   */
-#define BOOT_MOVE      96                /* ...by this many ADC counts (~9 %)      */
-#define SELECT_STILL   (CTL_HZ * 3 / 2)  /* selection ends after 1.5 s of rest     */
-#define TUNE_HOLD      (CTL_HZ * 3 / 2)  /* IN3 high this long from power-up: tuner */
-#define SELECT_HOLD    (2 * CTL_HZ)      /* IN3 high this long, then move P3: select */
+/* Mode selection opens on a shake of P3: WIGGLE_HITS arrivals in alternating
+ * outer quarters of its travel, each within WIGGLE_GAP of the one before. */
+#define WIGGLE_LO      256               /* P3 below this (raw ADC) = low side   */
+#define WIGGLE_HI      768               /* P3 above this           = high side  */
+#define WIGGLE_HITS    6                 /* three times back and forth           */
+#define WIGGLE_GAP     (CTL_HZ * 6 / 10) /* longest pause between arrivals: 0.6 s */
 #define BANK_SIZE      8                 /* modes per bank: P1 picks the bank, P2 the mode */
-#define ENABLE_TUNE_MODE 1
+#ifndef ENABLE_TUNE_MODE
+#define ENABLE_TUNE_MODE 0               /* 1: calibration build, starts in the tuner instead
+                                            of the stored mode (or: make TUNER=1)          */
+#endif
 
 #define VOCT_SPAN      5120    /* pitch units (1/1024 oct) across the full ADC range:
                                   5 V = 5 octaves.  Trim this for 1 V/oct scale.   */
@@ -158,8 +162,9 @@ static const uint16_t expo_tab[65] PROGMEM = {
 
 /* Optional 1 V/oct correction: signed offsets in pitch units (1/1024 octave,
  * ~1.17 cent) at 17 points across the IN1 ADC range (every 64 counts = 0.3125 V),
- * linearly interpolated.  Use the tuner mode to measure and fill this in if the
- * input network / clamping diodes of a module bend the scale. */
+ * linearly interpolated.  Use a tuner build (ENABLE_TUNE_MODE) to measure and
+ * fill this in if the input network / clamping diodes of a module bend the
+ * scale. */
 static const int8_t cal_tab[17] PROGMEM = {
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
@@ -1851,9 +1856,10 @@ static void wavegrains_init(uint8_t gate) { ST(WaveGrState).tab_a = 0xFF; ST(Wav
 #define MODE_wavegrains(X) X(21, wavegrains, WaveGrState, __vector_wavegrains, wavegrains_ctl, wavegrains_init)
 
 /* ================================================================== TUNER
- * Not a selectable mode: hold IN3 high through power-up and the module plays
- * a plain sine following IN1, for checking 1 V/oct and trimming VOCT_SPAN /
- * cal_tab.  Part of the core so it does not depend on any mode being built.
+ * Not a selectable mode and not in a normal build.  Built with
+ * ENABLE_TUNE_MODE 1, the module starts in it instead of the stored mode and
+ * plays a plain sine following IN1, for checking 1 V/oct and trimming
+ * VOCT_SPAN / cal_tab.  (Mode selection still works from there.)
  */
 struct TuneState {
   U32      ph;
@@ -1861,6 +1867,7 @@ struct TuneState {
   uint8_t  err;
 };
 
+#if ENABLE_TUNE_MODE
 AUDIO_ISR(tune) {
   OUT_LATCH();
   TuneState &s = ST(TuneState);
@@ -1874,6 +1881,7 @@ static void tune_ctl(void) {
 }
 
 static void tune_init(uint8_t) {}
+#endif
 
 /* ========================================================== mode registry
  * Everything below is generated from MODE_LIST: the shared state union, the
@@ -1944,18 +1952,18 @@ static uint8_t mode_by_id(uint8_t id) {
 }
 
 /* ------------------------------------------------------- mode selection
- * Two ways in:
- *   - at power-up: turn P3 within 3 s;
- *   - any time:    hold IN3 high for 2 s, then turn P3 while it is still high.
- * Then, whichever way was used:
+ * One way in, at any time: shake P3, three times back and forth between its
+ * lower and upper quarters without pausing.  P3 has no jack, so no CV, gate or
+ * floating input can do this; and no single reading can, only full swings.
+ * Then:
  *   P1 picks the bank (banks of BANK_SIZE modes).  A change of bank sounds one
  *      long tone, an octave higher for each bank.
  *   P2 picks the mode within the bank, announced by 1 .. BANK_SIZE short beeps.
  *   P3 turned fully counter-clockwise confirms: the mode starts and is saved.
- * Nothing about leaving depends on IN3.  Safeguards against getting here by
- * accident: P3 must first be seen away from its end stop, at least a second
- * after entry, before fully CCW counts as a confirmation; and if the selection
- * has not changed for 15 s the screen closes and the previous mode resumes.
+ * Safeguards against getting here by accident: P3 must first be seen away
+ * from its end stop, at least a second after entry, before fully CCW counts as
+ * a confirmation; and if the selection has not changed for 15 s the screen
+ * closes and the previous mode resumes.
  */
 AUDIO_ISR(beep) {
   BeepState &s = ST(BeepState);
@@ -2012,37 +2020,26 @@ int main(void) {
   uint8_t mode = 0;
   if (eeprom_read_byte(EE_MAGIC_ADDR) == EE_MAGIC)
     mode = mode_by_id(eeprom_read_byte(EE_MODE_ADDR));
+#if ENABLE_TUNE_MODE
+  mode_run(__vector_tune, tune_ctl, tune_init);
+#else
   mode_start(mode);
+#endif
 
-  /* While a mode plays, watch for the two selection gestures and, at
-   * power-up only, for IN3 held high (-> tuner). */
-  uint16_t boot_t = 0, hold = 0;
-  uint16_t ref = adc_raw(CH_POT3);
-  uint8_t held = 1;
-  uint8_t fresh = 1;            /* IN3 has been low since the last selection closed */
+  /* While a mode plays, watch P3 for the selection shake. */
+  uint8_t side = 0, hits = 0;   /* last outer quarter P3 was in (1 low, 2 high); arrivals so far */
+  uint16_t gap = 0;             /* ticks since the last arrival */
   for (;;) {
     ctl_wait();
     pots_update();
     g_ctl();
-    /* The 2 s hold only counts from a fresh rise of IN3.  Once a selection has
-     * closed, IN3 must go low before it can arm another: otherwise a gate left
-     * high (or a pin still floating high after its cable was pulled) would
-     * re-arm by itself and the next turn of knob 3 would reopen the selection. */
-    if (!GATE_IN()) { hold = 0; held = 0; fresh = 1; }
-    else if (fresh && hold < SELECT_HOLD && ++hold == SELECT_HOLD) ref = adc_raw(CH_POT3);
-    uint8_t by_gate = hold == SELECT_HOLD;
-    if (boot_t < BOOT_WINDOW) {
-      boot_t++;
-#if ENABLE_TUNE_MODE
-      if (held && boot_t == TUNE_HOLD) {
-        mode_run(__vector_tune, tune_ctl, tune_init);
-        boot_t = BOOT_WINDOW;
-      }
-#endif
-    } else if (!by_gate) continue;
     uint16_t a = adc_raw(CH_POT3);
-    uint16_t d = a > ref ? a - ref : ref - a;
-    if (d > BOOT_MOVE) {
+    uint8_t z = a < WIGGLE_LO ? 1 : a > WIGGLE_HI ? 2 : 0;
+    if (hits && ++gap > WIGGLE_GAP) hits = 0;          /* paused: start over */
+    if (!z || z == side) continue;
+    side = z;
+    gap = 0;
+    if (++hits == WIGGLE_HITS) {
       uint8_t sel = select_mode(mode);
       if (eeprom_read_byte(EE_MAGIC_ADDR) != EE_MAGIC
           || eeprom_read_byte(EE_MODE_ADDR) != mode_id(sel)) {
@@ -2051,9 +2048,7 @@ int main(void) {
       }
       mode = sel;
       mode_start(mode);
-      boot_t = BOOT_WINDOW;
-      hold = 0;
-      fresh = 0;
+      hits = 0;
     }
   }
 }

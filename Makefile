@@ -24,6 +24,10 @@ LDFLAGS = -Wl,--gc-sections -flto
 ifdef MODES
 CXXFLAGS += '-DMODE_LIST(X)=$(foreach m,$(MODES),MODE_$(m)(X))'
 endif
+# Calibration build: starts in the tuner (plain sine following IN 1).  make TUNER=1
+ifeq ($(TUNER),1)
+CXXFLAGS += -DENABLE_TUNE_MODE=1
+endif
 OUT ?= build
 
 all: $(OUT)/grains_multi.hex size

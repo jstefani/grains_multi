@@ -31,11 +31,11 @@ def ee_file(mode=None, name=None):
     open(p, "wb").write(b)
     return p
 
-def run(mode, secs, *events, clock=None, ee=None, wav=None):
+def run(mode, secs, *events, clock=None, ee=None, wav=None, image=None):
     """Returns (samples uint8 array, stats dict, eeprom bytes)."""
     ee = ee or ee_file(mode)
     wav = wav or os.path.join(TMP, "out%d.wav" % next(_n))
-    cmd = [HARNESS, HEX, wav, str(secs), "ee=" + ee]
+    cmd = [HARNESS, image or HEX, wav, str(secs), "ee=" + ee]
     if clock: cmd.append("clock=" + clock)
     cmd += list(events)
     out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
