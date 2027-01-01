@@ -1,10 +1,10 @@
 # grains_multi
 
 A multi-mode firmware for the [Ginko Synthese GRAINS](https://www.ginkosynthese.com/) Eurorack module
-(Arduino Nano, ATmega328P). Fifteen sound modes in one flash, eight oscillators and seven triggered
+(Arduino Nano, ATmega328P). Sixteen sound modes in one flash, eight oscillators and eight triggered
 voices, chosen with the knobs at any time and remembered.
 
-![The fifteen modes](img/overview.svg)
+![The sixteen modes](img/overview.svg)
 
 | # | Mode | What it is |
 |---|------|------------|
@@ -23,6 +23,7 @@ voices, chosen with the knobs at any time and remembered.
 | 13 | NOISE | Noise / tone percussion (snare, hat); also a plain sine oscillator |
 | 14 | CLAPBELL | Hand clap and cowbell |
 | 15 | 909 | TR-909 hats, ride and crash from the original 6-bit sample data |
+| 16 | KICK | Sine bass drum with a pitch drop; also a plain sine oscillator |
 
 Four more modes are in the source but switched off, because of the output limitation described
 under Hardware: CHAOS (a Lorenz attractor), LOGISTIC (a clocked chaotic CV), EUCLID (a Euclidean
@@ -111,8 +112,8 @@ Near the top of `grains_multi.ino` is one list:
 
 Delete a line and that mode is gone from the build, with its code, tables and RAM. The order of the
 lines is the order on the knobs. From the command line: `make MODES="fm fm_lock noise clapbell"`.
-The default build fills the chip (30.4 KB of 30.7 KB), 16 KB of it the 909 samples; without the
-909 mode it is 13.3 KB, which leaves room to add your own. [DESIGN.md](DESIGN.md) shows how.
+The default build fills the chip (all but a few dozen bytes of its 30.7 KB), 16 KB of it the 909
+samples; without the 909 mode it is 13.6 KB, which leaves room to add your own. [DESIGN.md](DESIGN.md) shows how.
 
 ## The 909 mode and its sample data
 

@@ -282,6 +282,27 @@ def t_noise():
     check("noise: P2 CW is noise, band follows P1", cs[0] < cs[1] < cs[2] and peak < 0.02, "centroid %.0f / %.0f / %.0f Hz" % tuple(cs))
     check("noise: level stays usable across the tune range", min(lv) > 30 and max(lv) < 3 * min(lv), "rms %.0f / %.0f / %.0f" % tuple(lv))
 
+def t_kick():
+    x, st, _ = run("kick", 1.5, "0:a0=400", "0:a1=800", "0:a2=205", "300:g=1", "320:g=0", wav=uniq("kk.wav"))
+    check("kick: silent until triggered, then decays to silence",
+          np.ptp(seg(x, 0.15, 0.299)) == 0 and np.ptp(seg(x, 0.3, 0.35)) > 150 and np.ptp(seg(x, 1.3, 1.5)) <= 2)
+    check("kick: ISR fits", st["audio_isr_max"] < 400 and st["isr_load"] < 80, "max %d cycles, load %.0f%%" % (st["audio_isr_max"], st["isr_load"]))
+    # held open (P3 fully CW) it is a sine at the resting pitch, whatever the punch
+    x, _, _ = run("kick", 1.3, "0:a0=1020", "0:a1=1023", "0:a2=614", wav=uniq("kks.wav"))
+    y = seg(x, 0.3, 1.3).astype(float) - 128
+    sp = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
+    k = int(np.argmax(sp)); f = freq(seg(x, 0.3, 1.3)); exp = C1 * 8
+    check("kick: P1 sets the resting pitch, a clean sine when held open",
+          abs(1200 * np.log2(f / exp)) < 25 and sp[k - 3:k + 4].sum() / sp.sum() > 0.995 and np.ptp(y) > 240, "%.1f Hz" % f)
+    # punch: the hit starts high and drops onto the resting pitch (C3, 131 Hz) within ~30 ms
+    def cycles(a1, t0, t1):
+        x, _, _ = run("kick", 0.8, "0:a0=1020", f"0:a1={a1}", "0:a2=409", "300:g=1", "320:g=0", wav=uniq(f"kkp{a1}.wav"))
+        y = seg(x, t0, t1).astype(int) - 128
+        return np.sum((y[1:] >= 0) & (y[:-1] < 0)) / (t1 - t0)
+    soft, hard, late = cycles(0, 0.3, 0.33), cycles(1023, 0.3, 0.33), cycles(1023, 0.5, 0.8)
+    check("kick: P2 sets how far above the resting pitch a hit starts", soft < 180 and hard > 2 * soft and abs(late - C1 * 4) < 5,
+          "first 30 ms average %.0f Hz soft, %.0f Hz hard; %.0f Hz afterwards" % (soft, hard, late))
+
 # ------------------------------------------------------------------- melody
 SEMI = 13107 / 12
 def notes(x, n, period=0.1, start=0.3):
@@ -797,7 +818,7 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_noise, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_noise, t_kick, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
@@ -805,7 +826,7 @@ NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
          t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
-         t_pluck: "pluck", t_noise: "noise", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
+         t_pluck: "pluck", t_noise: "noise", t_kick: "kick", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
 

@@ -10,8 +10,8 @@ At the 31,372.5 Hz sample rate there are 510 CPU cycles per sample.
 
 | Build | Flash | RAM |
 |---|---|---|
-| default (15 modes) | 30.4 KB | 1067 B |
-| default without the 909 mode | 13.3 KB | 1067 B |
+| default (16 modes) | 30.7 KB | 1067 B |
+| default without the 909 mode | 13.6 KB | 1067 B |
 | fm, fm_lock, noise, clapbell | 6.1 KB | 50 B |
 | pwmsaw, trishape, westcoast, wavegrains | 5.3 KB | 37 B |
 | pluck only | 3.9 KB | 1067 B |
@@ -167,6 +167,10 @@ then add `MODE_my(X)` to `MODE_LIST`. Rules that keep it working:
   accumulator running at 16 times the pitch, with a linear blend toward the next table.
 - **BYTEBEAT.** A 32-bit counter advanced by a rate accumulator; eight formulas in 16-bit
   arithmetic, each with one knob-controlled constant.
+- **KICK.** A sine with a 24-bit phase. The audio handler only plays it and restarts the
+  envelopes on a trigger; the pitch drop is stepped by the control routine (1 ms steps against a
+  drop of about 30 ms), and the handler reaches its state through the Y register. Both are there
+  for size: this mode had to fit in the last 600 bytes of flash.
 - **909.** Excerpts of the TR-909 cymbal ROMs kept at their original 6 bits and packed
   four samples to three bytes. The start of each sound plays as recorded (verified bit-exact in
   the simulator); after that its second half loops back and forth under the firmware's own

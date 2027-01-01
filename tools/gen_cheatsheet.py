@@ -65,6 +65,10 @@ MODES = [
    ("P2", "decay", "Full CW: held."),
    ("P3", "tune", "Noon = original."),
    ("IN 3", "trigger", "New hit cuts the old.")], "Stepped CV into IN 1 plays a hat pattern."),
+ ("KICK", "bass drum", [("P1", "tune", "Resting pitch, 1 V/oct."),
+   ("P2", "punch", "How high each hit starts."),
+   ("P3", "decay", "Full CW: held, a sine."),
+   ("IN 3", "trigger", "")], "P1 9 o'clock, P2 noon, P3 10 o'clock."),
 ]
 def card(i, m):
     t, sub, rows, tr = m
@@ -92,10 +96,10 @@ html = '''<!DOCTYPE html>
   .strip div:last-child { border-right: 0; }
   .strip b { display: block; font-size: 9pt; }
   .scale { display: flex; justify-content: space-between; font-size: 6.6pt; color: #444; margin-top: .4mm; }
-  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.8mm; }
+  .modes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5mm; }
   .mode { border: 1px solid #111; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; }
-  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 10pt; display: flex; justify-content: space-between; align-items: baseline; }
-  .mode h3 small { font-weight: 400; font-size: 7pt; opacity: .85; }
+  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 9.4pt; white-space: nowrap; }
+  .mode h3 small { display: block; font-weight: 400; font-size: 7pt; opacity: .85; }
   .row { padding: .9mm 1.5mm; border-top: 1px solid #ccc; }
   .mode h3 + .row { border-top: 0; }
   .k { font-weight: 700; font-size: 7.7pt; letter-spacing: .03em; text-transform: uppercase; }
@@ -108,12 +112,12 @@ html = '''<!DOCTYPE html>
   <div class="top">
     <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> shake P3, three wide swings back and forth.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
     <div class="strip">%s</div>
-    <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–15 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
+    <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–16 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
   </div>
   <div class="modes">
 %s
   </div>
-  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Modes 9 and 11–15 wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Plain tone only?</b> IN 3 was high at power-up (tuner).</span></footer>
+  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Modes 9 and 11–16 wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
 </div></body></html>
 ''' % (len(MODES), strip, "\n".join(card(i, m) for i, m in enumerate(MODES)))
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "CHEATSHEET.html")

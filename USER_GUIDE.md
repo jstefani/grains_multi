@@ -1,6 +1,6 @@
 # GRAINS Multi: User Guide
 
-Fifteen sound modes in one firmware for the Ginko Synthese GRAINS: eight oscillators and seven triggered voices. Pick a mode with the knobs; it is remembered.
+Sixteen sound modes in one firmware for the Ginko Synthese GRAINS: eight oscillators and eight triggered voices. Pick a mode with the knobs; it is remembered.
 
 ## About the output
 
@@ -33,7 +33,7 @@ The modes are in two banks of eight. **Knob 1 picks the bank, knob 2 picks the m
 | 5 | 5 | 5 PWM-SAW | 13 NOISE |
 | 6 | 6 | 6 TRI-SHAPE | 14 CLAPBELL |
 | 7 | 7 | 7 WEST COAST | 15 909 |
-| 8 (fully CW) | 8 | 8 WAVEGRAINS | (the bank's last mode again) |
+| 8 (fully CW) | 8 | 8 WAVEGRAINS | 16 KICK |
 
 **To open the selection**, at any time: **shake knob 3**. Turn it quickly back and forth three times, each swing going past the 9 o'clock and 3 o'clock positions, without pausing for more than half a second. It does not need to reach the end stops. You hear the bank tone when the selection opens. Nothing needs to be patched.
 
@@ -458,6 +458,30 @@ All with P3 at noon (original pitch):
 
 ---
 
+## Mode 16: KICK
+
+![KICK](img/kick.svg)
+
+A bass drum: a sine that drops onto its resting note while it fades.
+
+| Control | Function |
+|---|---|
+| IN 3 | Trigger. |
+| P1 / IN 1 | Tune. The pitch the drum settles on. 1 V/oct, C1 at 0 V up to C6 at 5 V. |
+| P2 / IN 2 | Punch. How far above that pitch each hit starts: none at CCW, three octaves at CW. The drop takes about 30 ms. |
+| P3 | Decay, 10 ms to 4 s. Fully CW: held, a plain sine oscillator. |
+
+Starting points
+
+- **Kick:** P1 at 8 to 9 o'clock, P2 at noon, P3 at 10 o'clock.
+- **Long 808-style boom:** P1 low, P2 at 10 o'clock, P3 at 2 o'clock. Sequence IN 1 for a bass line.
+- **Tom:** P1 at 10 to 11 o'clock, P2 at 9 o'clock, P3 at 11 o'clock.
+- **Zap:** P1 at noon or above, P2 fully CW, P3 short.
+
+An envelope or accent CV into IN 2 makes some hits harder than others. With a new trigger the sine restarts from zero, so fast rolls stay even.
+
+---
+
 ## Tuner
 
 For checking pitch tracking. The tuner is not in the normal firmware: it is a separate calibration build. Build with `make TUNER=1` (or, in the Arduino IDE, change `#define ENABLE_TUNE_MODE 0` to `1` near the top of `grains_multi.ino`) and flash it. That build starts in the tuner at every power-up, in place of the stored mode, and plays a plain tone that follows IN 1. Nothing is saved. When you are done, flash the normal build again.
@@ -500,7 +524,7 @@ If every note is off by the same amount, that is not a scale problem. Tune at th
 
 | Symptom | Cause |
 |---|---|
-| No sound in PLUCK, FM, FM-LOCK, NOISE, CLAPBELL or 909 | These wait for a trigger at IN 3 (FM and NOISE: or turn P3 fully CW for a drone). |
+| No sound in PLUCK, FM, FM-LOCK, NOISE, CLAPBELL, 909 or KICK | These wait for a trigger at IN 3 (FM, NOISE and KICK: or turn P3 fully CW for a drone). |
 | BYTEBEAT is silent | Some P3 positions are. Turn P3, or try another formula on P2. |
 | Mode will not change | Shake knob 3 wider and faster: three times back and forth, past 9 and 3 o'clock each time, no pause longer than half a second. Then finish by turning knob 3 fully counter-clockwise. |
 | The selection opens while playing | Knob 3 was swung widely back and forth three times in a row. Leave the knobs alone for 15 seconds and the mode carries on. |

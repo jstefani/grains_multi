@@ -69,8 +69,9 @@
   MODE_fm_lock(X)    /* ... ignoring triggers while it rings (needs no more) */ \
   MODE_noise(X)      /* noise / tone percussion, sine osc  1.0 KB           */ \
   MODE_clapbell(X)   /* hand clap and cowbell              1.1 KB           */ \
-  MODE_m909(X)       /* TR-909 hats and cymbals, 16 KB.  Skipped if         */
-                     /* tr909_data.h is deleted (see README).                */
+  MODE_m909(X)       /* TR-909 hats and cymbals, 16 KB.  Skipped if         */ \
+                     /* tr909_data.h is deleted (see README).                */ \
+  MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */
 /* The default list is audio only.  In the source but not listed, because the
  * stock GRAINS output is AC-coupled (a series capacitor) and control signals
  * do not survive it well:
@@ -1861,6 +1862,57 @@ static void wavegrains_ctl(void) {
 }
 static void wavegrains_init(uint8_t gate) { ST(WaveGrState).tab_a = 0xFF; ST(WaveGrState).gate_prev = gate; }
 #define MODE_wavegrains(X) X(21, wavegrains, WaveGrState, __vector_wavegrains, wavegrains_ctl, wavegrains_init)
+
+/* =================================================================== KICK
+ * Bass drum: a sine whose pitch drops onto its resting note while it decays.
+ *   IN1/P1  tune: the resting pitch, 1 V/oct, C1..C6
+ *   IN2/P2  punch: how far above that pitch each hit starts (0 .. 3 octaves;
+ *           the drop itself always takes about 30 ms)
+ *   P3      decay 10 ms .. 4 s; fully CW = held open (a sine oscillator)
+ *   IN3     trigger (rising edge)
+ */
+struct KickState {
+  __uint24 ph, cur;          /* phase and its step now, 24 bits (0.002 Hz)    */
+  U32      env;
+  uint16_t rate;
+  uint8_t  drop;             /* pitch envelope: 255 at a hit, falls to 0      */
+  uint8_t  gate_prev, err;
+};
+
+/* The handler only plays the sine and restarts the envelopes.  The pitch drop
+ * is stepped by the control routine: 1 ms steps are far shorter than the drop,
+ * and the handler stays small. */
+AUDIO_ISR_SMALL(kick) {
+  OUT_LATCH();
+  KickState *sp = &ST(KickState);
+  __asm__ __volatile__("" : "+y"(sp));   /* reach the state through Y: 2-byte instead of 4-byte accesses */
+  KickState &s = *sp;
+  uint8_t g = GATE_IN();
+  if (g && !s.gate_prev) { s.ph = 0; s.env.hi = 0xFFFF; s.drop = 255; }
+  s.gate_prev = g;
+  uint8_t e8 = s.env.b3;
+  s.env.l -= mul_u16_u8(s.rate, e8);
+  s.ph += s.cur;
+  out16(mul_s8_u8(sine8((uint8_t)(s.ph >> 16)), e8), s.err);
+}
+
+static void kick_ctl(void) {
+  KickState &s = ST(KickState);
+  U32 cur;
+  cur.l = pitch_inc(cv_pitch(g_pot[CH_IN1]));
+  /* a hit starts up to 7 x the resting frequency above it (3 octaves up) */
+  uint8_t d = s.drop;
+  cur.hi += mulhi(mulhi(cur.hi * 7, g_pot[CH_IN2]), (uint16_t)d << 8);
+  uint16_t rate = decay_rate(g_pot[CH_POT3]);
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    s.cur = (__uint24)(cur.l >> 8); s.rate = rate;
+    if (s.drop == d) s.drop = d - (uint8_t)((d + 7) >> 3);  /* tau 8 ms; unless a hit just came */
+    if (!rate) s.env.hi = 0xFFFF;
+  }
+}
+
+static void kick_init(uint8_t gate) { ST(KickState).gate_prev = gate; }
+#define MODE_kick(X) X(22, kick, KickState, __vector_kick, kick_ctl, kick_init)
 
 /* ================================================================== TUNER
  * Not a selectable mode and not in a normal build.  Built with

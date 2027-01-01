@@ -10,9 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 sys.path.insert(0, HERE)
 # Makefile names -> test names
 T = {"fm_lock": "fmlock", "m909": "cym"}
-SETS = ["chord supersaw vowel terrain pwmsaw trishape westcoast wavegrains pluck bytebeat fm fm_lock noise clapbell m909",
+SETS = ["chord supersaw vowel terrain pwmsaw trishape westcoast wavegrains pluck bytebeat fm fm_lock noise clapbell m909 kick",
         "chaos fm fm_lock euclid terrain pluck noise melody logistic supersaw vowel chord clapbell bytebeat",
-        "fm fm_lock noise clapbell m909",
+        "fm fm_lock noise clapbell m909 kick",
         "euclid melody logistic",
         "pwmsaw trishape westcoast wavegrains",
         "pluck"]

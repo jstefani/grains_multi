@@ -186,10 +186,17 @@ def m909():
     s += poly(pts, color=INK, w=1.7, glow=False)
     return frame(s + line(270, 100, W - 40, 100, DIM, 1, .45, "2 7"), baseline=False)
 
+def kick():
+    def g(t):
+        ph = 2 * math.pi * (5 * t + 4 * 5 * 0.07 * (1 - math.exp(-t / 0.07)))
+        return math.exp(-t * 3.4) * math.sin(ph)
+    return frame(curve(lambda t: math.exp(-t * 3.4), amp=64, color=INK, w=1.6, op=.5, glow=False)
+                 + curve(g, n=720, amp=64, color=ACC))
+
 MODES = [("chord", "CHORD", chord), ("supersaw", "SUPERSAW", supersaw), ("vowel", "VOWEL", vowel), ("terrain", "TERRAIN", terrain),
          ("pwmsaw", "PWM-SAW", pwmsaw), ("trishape", "TRI-SHAPE", trishape), ("westcoast", "WEST COAST", westcoast), ("wavegrains", "WAVEGRAINS", wavegrains),
          ("pluck", "PLUCK", pluck), ("bytebeat", "BYTEBEAT", bytebeat), ("fm", "FM", fm), ("fmlock", "FM-LOCK", fmlock),
-         ("noise", "NOISE", noise), ("clapbell", "CLAPBELL", clapbell), ("909", "909", m909)]
+         ("noise", "NOISE", noise), ("clapbell", "CLAPBELL", clapbell), ("909", "909", m909), ("kick", "KICK", kick)]
 
 def svg(body, w=W, h=H):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">%s</svg>\n' % (w, h, w, h, body)
@@ -200,11 +207,11 @@ if __name__ == "__main__":
     for i, (fn, name, draw) in enumerate(MODES):
         body = draw()
         open(os.path.join(OUT, fn + ".svg"), "w").write(svg('<title>%s</title>' % name + body))
-        col, row = i % 5, i // 5
+        col, row = i % 4, i // 4
         cells += '<g transform="translate(%d %d) scale(0.33)">%s</g>' % (16 + col * 250, 16 + row * 106, body)
         cells += text(16 + col * 250 + 12, 16 + row * 106 + 86 + 0, "%d  %s" % (i + 1, name), 12, INK, 0.0)   # reserved, invisible
         cells += '<text x="%d" y="%d" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#8a909c">%d  %s</text>' % (
             16 + col * 250 + 4, 16 + row * 106 + 86, i + 1, name)
-    ow, oh = 16 + 5 * 250 - 12 + 16, 16 + 3 * 106 + 8
-    open(os.path.join(OUT, "overview.svg"), "w").write(svg('<title>The fifteen modes</title><rect width="%d" height="%d" rx="14" fill="#0e1013"/>' % (ow, oh) + cells, ow, oh))
+    ow, oh = 16 + 4 * 250 - 12 + 16, 16 + 4 * 106 + 8
+    open(os.path.join(OUT, "overview.svg"), "w").write(svg('<title>The sixteen modes</title><rect width="%d" height="%d" rx="14" fill="#0e1013"/>' % (ow, oh) + cells, ow, oh))
     print("wrote %d illustrations and overview.svg to %s" % (len(MODES), os.path.normpath(OUT)))

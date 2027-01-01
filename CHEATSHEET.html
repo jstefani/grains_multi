@@ -12,15 +12,15 @@
   .top { border: 1px solid #111; border-radius: 3px; padding: 1.2mm 2mm; margin: 2mm 0; }
   .steps { display: flex; gap: 5mm; flex-wrap: wrap; }
   .steps b { margin-right: 1mm; }
-  .strip { display: grid; grid-template-columns: repeat(15, 1fr); margin-top: 1.2mm; border: 1px solid #111; }
+  .strip { display: grid; grid-template-columns: repeat(16, 1fr); margin-top: 1.2mm; border: 1px solid #111; }
   .strip div { text-align: center; padding: .5mm 0; border-right: 1px solid #111; font-size: 6.3pt; font-weight: 700; }
   .strip div:last-child { border-right: 0; }
   .strip b { display: block; font-size: 9pt; }
   .scale { display: flex; justify-content: space-between; font-size: 6.6pt; color: #444; margin-top: .4mm; }
-  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.8mm; }
+  .modes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5mm; }
   .mode { border: 1px solid #111; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; }
-  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 10pt; display: flex; justify-content: space-between; align-items: baseline; }
-  .mode h3 small { font-weight: 400; font-size: 7pt; opacity: .85; }
+  .mode h3 { margin: 0; padding: .8mm 1.5mm; background: #111; color: #fff; font-size: 9.4pt; white-space: nowrap; }
+  .mode h3 small { display: block; font-weight: 400; font-size: 7pt; opacity: .85; }
   .row { padding: .9mm 1.5mm; border-top: 1px solid #ccc; }
   .mode h3 + .row { border-top: 0; }
   .k { font-weight: 700; font-size: 7.7pt; letter-spacing: .03em; text-transform: uppercase; }
@@ -32,8 +32,8 @@
     <span>P1 = knob 1 / IN 1 &nbsp;·&nbsp; P2 = knob 2 / IN 2 &nbsp;·&nbsp; P3 = knob 3 (no jack) &nbsp;·&nbsp; IN 3 = gate (no knob) &nbsp;·&nbsp; with a CV patched, the knob is its attenuator</span></header>
   <div class="top">
     <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> shake P3, three wide swings back and forth.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
-    <div class="strip"><div><b>1</b>CHORD</div><div><b>2</b>SUPERSAW</div><div><b>3</b>VOWEL</div><div><b>4</b>TERRAIN</div><div><b>5</b>PWM-SAW</div><div><b>6</b>TRI-SHAPE</div><div><b>7</b>WEST COAST</div><div><b>8</b>WAVEGRAINS</div><div><b>9</b>PLUCK</div><div><b>10</b>BYTEBEAT</div><div><b>11</b>FM</div><div><b>12</b>FM-LOCK</div><div><b>13</b>NOISE</div><div><b>14</b>CLAPBELL</div><div><b>15</b>909</div></div>
-    <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–15 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
+    <div class="strip"><div><b>1</b>CHORD</div><div><b>2</b>SUPERSAW</div><div><b>3</b>VOWEL</div><div><b>4</b>TERRAIN</div><div><b>5</b>PWM-SAW</div><div><b>6</b>TRI-SHAPE</div><div><b>7</b>WEST COAST</div><div><b>8</b>WAVEGRAINS</div><div><b>9</b>PLUCK</div><div><b>10</b>BYTEBEAT</div><div><b>11</b>FM</div><div><b>12</b>FM-LOCK</div><div><b>13</b>NOISE</div><div><b>14</b>CLAPBELL</div><div><b>15</b>909</div><div><b>16</b>KICK</div></div>
+    <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–16 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
   </div>
   <div class="modes">
 <div class="mode"><h3>1 CHORD <small>5 voices</small></h3><div class="row"><span class="k">P1 <em>root</em></span> 1 V/oct.</div><div class="row"><span class="k">P2 <em>chord, 12 zones</em></span> oct · 5th · sus2 · sus4 · min · maj · m7 · 7 · maj7 · m9 · maj9 · dim7</div><div class="row"><span class="k">P3 <em>wave</em></span> Sine · triangle · saw · square.</div><div class="row"><span class="k">IN 3 <em>inversion</em></span> Each trigger: next inversion.</div><div class="try">Saw into a filter. Clock IN 3 for movement.</div></div>
@@ -51,6 +51,7 @@
 <div class="mode"><h3>13 NOISE <small>snare / hat / sine</small></h3><div class="row"><span class="k">P1 <em>tune</em></span> Tone pitch and noise band.</div><div class="row"><span class="k">P2 <em>mix</em></span> CCW sine only → CW noise only.</div><div class="row"><span class="k">P3 <em>decay</em></span> Full CW: always on.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> </div><div class="try">Sine osc: P2 CCW, P3 CW. Hat: P1, P2 CW, P3 min.</div></div>
 <div class="mode"><h3>14 CLAPBELL <small>clap / cowbell</small></h3><div class="row"><span class="k">P1 <em>tone / pitch</em></span> </div><div class="row"><span class="k">P2 <em>which</em></span> Lower half clap (spacing). Upper half cowbell (interval).</div><div class="row"><span class="k">P3 <em>decay</em></span> </div><div class="row"><span class="k">IN 3 <em>trigger</em></span> </div><div class="try">Clap: P2 9 o'clock. Cowbell: P2 2 o'clock.</div></div>
 <div class="mode"><h3>15 909 <small>hats / ride / crash</small></h3><div class="row"><span class="k">P1 <em>sound</em></span> Closed hat · open hat · ride · crash. Read at the trigger.</div><div class="row"><span class="k">P2 <em>decay</em></span> Full CW: held.</div><div class="row"><span class="k">P3 <em>tune</em></span> Noon = original.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> New hit cuts the old.</div><div class="try">Stepped CV into IN 1 plays a hat pattern.</div></div>
+<div class="mode"><h3>16 KICK <small>bass drum</small></h3><div class="row"><span class="k">P1 <em>tune</em></span> Resting pitch, 1 V/oct.</div><div class="row"><span class="k">P2 <em>punch</em></span> How high each hit starts.</div><div class="row"><span class="k">P3 <em>decay</em></span> Full CW: held, a sine.</div><div class="row"><span class="k">IN 3 <em>trigger</em></span> </div><div class="try">P1 9 o'clock, P2 noon, P3 10 o'clock.</div></div>
   </div>
-  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Modes 9 and 11–15 wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Plain tone only?</b> IN 3 was high at power-up (tuner).</span></footer>
+  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Modes 9 and 11–16 wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
 </div></body></html>
