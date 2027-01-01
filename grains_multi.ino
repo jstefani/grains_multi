@@ -1324,12 +1324,15 @@ static void ssaw_init(uint8_t gate) {
  *   IN1/P1  pitch, 1 V/oct, C1..C6
  *   IN2/P2  vowel: A - E - I - O - U, morphing between them
  *   P3      formant shift: half .. double, noon = natural (voice size)
+ *   IN3     CV added to P3, 0..5 V = the whole range (read as a voltage here,
+ *           not as a gate; unpatched it reads 0 and P3 works alone)
  */
 struct VowelState {
   U32      ph;
   uint32_t inc;
   uint16_t g1, g2, f1, f2;   /* grain phases and rates                        */
   uint16_t a1, a2;           /* grain amplitudes                              */
+  uint16_t cv;               /* smoothed IN3, 0..8184 (ISR does not touch it) */
   uint8_t  err;
 };
 /* first and second formant of A E I O U, in units of 10 Hz */
@@ -1360,7 +1363,11 @@ static void vowel_ctl(void) {
   uint32_t inc = pitch_inc(cv_pitch(g_pot[CH_IN1]));
   uint16_t pos = g_pot[CH_IN2] >> 6;                        /* 0..1023 over 4 morphs */
   uint8_t seg = pos >> 8, fr = (uint8_t)pos;
-  uint8_t p3 = (uint8_t)(g_pot[CH_POT3] >> 8);
+  uint16_t cv = ST(VowelState).cv;
+  cv += adc_raw(CH_IN3) - (cv >> 3);                        /* same smoothing as the pots */
+  ST(VowelState).cv = cv;
+  uint16_t size = (g_pot[CH_POT3] >> 6) + (cv >> 3);        /* P3 + IN3, 10 bits each */
+  uint8_t p3 = size > 1023 ? 255 : (uint8_t)(size >> 2);
   uint16_t shift = p3 < 128 ? 128 + p3 : 256 + ((uint16_t)(p3 - 128) << 1);   /* x0.5 .. x2, Q8 */
   uint16_t f[2];
   for (uint8_t k = 0; k < 2; k++) {

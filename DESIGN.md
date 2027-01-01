@@ -152,7 +152,8 @@ then add `MODE_my(X)` to `MODE_LIST`. Rules that keep it working:
   start, and restart on IN 3, in phase: evenly spread phases would cancel every harmonic that is
   not a multiple of five at zero detune.
 - **VOWEL.** Each pitch period restarts two decaying sine grains at the vowel's first two
-  formants, as the original GRAINS firmware does.
+  formants, as the original GRAINS firmware does. IN 3 is read as a voltage here (the A3 result
+  of the ADC burst, smoothed like the pots) and added to knob 3, so the formant shift has a CV.
 - **CHORD.** Five voices with 16-bit phase accumulators (0.48 Hz steps) so they fit the cycle
   budget; the pitch error of a few cents merges with a deliberate ±3/1024-octave detune.
 - **CLAPBELL.** One band-pass and one envelope serve both sounds. The clap is a falling ramp

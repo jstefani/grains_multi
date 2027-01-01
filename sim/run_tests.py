@@ -386,6 +386,13 @@ def t_vowel():
     for a0 in (0, 512, 1023):
         sp, f, _, _ = env(0, a0, a2=409); c.append((sp ** 2 * f).sum() / (sp ** 2).sum())
     check("vowel: P3 shifts the formants down and up", c[0] < 0.75 * c[1] and c[2] > 1.3 * c[1], "centroid %.0f / %.0f / %.0f Hz" % tuple(c))
+    # IN3 is a CV added to P3: the same sum gives the same voice, and it stops at the top of the range
+    def cen(a0, a3):
+        x, _, _ = run("vowel", 2.0, f"0:a0={a0}", "0:a1=0", "0:a2=409", f"0:a3={a3}", wav=uniq(f"vwcv{a0}_{a3}.wav"))
+        sp, f = spectrum(seg(x, 0.4, 2.0)); return (sp ** 2 * f).sum() / (sp ** 2).sum()
+    d = [cen(0, 512), cen(0, 1023), cen(300, 212), cen(1023, 1023)]
+    check("vowel: IN3 adds to P3 as a size CV", abs(d[0] / c[1] - 1) < 0.03 and abs(d[1] / c[2] - 1) < 0.03 and abs(d[2] / c[1] - 1) < 0.03 and abs(d[3] / c[2] - 1) < 0.03,
+          "centroid %.0f / %.0f / %.0f / %.0f Hz against P3 alone %.0f / %.0f" % (d[0], d[1], d[2], d[3], c[1], c[2]))
 
 CHORDS = {"major": (5, [-12, 0, 4, 7, 12]), "minor 9": (9, [0, 3, 7, 10, 14]), "dominant 7": (7, [-12, 0, 4, 7, 10])}
 def t_chord():

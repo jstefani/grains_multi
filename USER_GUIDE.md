@@ -131,14 +131,16 @@ A voice-like tone, in the style of the original GRAINS firmware.
 | P1 / IN 1 | Pitch. 1 V/oct, C1 at 0 V up to C6 at 5 V. |
 | P2 / IN 2 | Vowel. Sweeps A, E, I, O, U, blending from one to the next. |
 | P3 | Size. Noon is natural. CCW: larger, darker voice. CW: smaller, brighter. |
+| IN 3 | Size CV, added to P3. 0 to 5 V covers the whole range. |
 
-IN 3 is not used.
+IN 3 has no attenuator: set the starting point with P3 and the CV moves the size up from there, stopping at the top of the range. With P3 fully CCW, 2.5 V is the natural size. Negative voltages do nothing. With nothing patched, P3 works alone.
 
 Things to try
 
 - **Talking bass:** low pitch, slow LFO or envelope into IN 2.
 - **Choir-ish:** mid pitch, P3 slightly above noon.
 - **Robot:** sequence IN 2 with a stepped CV.
+- **Opening mouth:** P3 around 9 o'clock, an envelope into IN 3.
 
 It sounds most like a voice in the lower two or three octaves.
 

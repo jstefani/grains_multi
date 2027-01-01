@@ -17,7 +17,7 @@ MODES = [
  ("VOWEL", "formant voice", [("P1", "pitch", "1 V/oct."),
    ("P2", "vowel", "A · E · I · O · U, blending."),
    ("P3", "size", "Noon natural. CCW dark, CW bright."),
-   ("IN 3", "", "Not used.")], "Low pitch, LFO into IN 2."),
+   ("IN 3", "size CV", "Adds to P3.")], "Low pitch, LFO into IN 2."),
  ("TERRAIN", "folding osc", [("P1", "pitch", "1 V/oct."),
    ("P2", "fold", "Sine → bright."),
    ("P3", "colour", "Lower half phase. Upper half ratio 1×–5×."),
