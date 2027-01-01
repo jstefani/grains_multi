@@ -503,6 +503,22 @@ def t_vowel():
     check("vowel: IN3 adds to P3 as a size CV", abs(d[0] / c[1] - 1) < 0.03 and abs(d[1] / c[2] - 1) < 0.03 and abs(d[2] / c[1] - 1) < 0.03 and abs(d[3] / c[2] - 1) < 0.03,
           "centroid %.0f / %.0f / %.0f / %.0f Hz against P3 alone %.0f / %.0f" % (d[0], d[1], d[2], d[3], c[1], c[2]))
 
+def t_vowel2():
+    # VOWEL 2: the formants of "A" (730 / 1090 Hz at C3) move with the pitch
+    ok = True; detail = []
+    for a2, k in ((409, 1.0), (205, 0.5), (103, 0.5 ** 1.5)):
+        x, st, _ = run("vowel2", 2.0, "0:a0=512", "0:a1=0", f"0:a2={a2}", wav=uniq(f"v2{a2}.wav"))
+        sp, f = spectrum(seg(x, 0.4, 2.0))
+        want = (730 * k, 1090 * k); mid = (want[0] * want[1]) ** 0.5; f0 = C1 * 2 ** (a2 * 5 / 1024)
+        lo = f[np.argmax(np.where((f > 1.5 * f0) & (f < mid), sp, 0))]; hi = f[np.argmax(np.where((f >= mid) & (f < 3 * want[1]), sp, 0))]
+        ok &= abs(lo - want[0]) < 0.6 * f0 + 0.08 * want[0] and abs(hi - want[1]) < 0.6 * f0 + 0.08 * want[1]
+        detail.append("%.0f/%.0f at %.0f Hz" % (lo, hi, f0))
+    check("vowel 2: formants follow the pitch (730/1090 Hz at C3)", ok, ", ".join(detail))
+    P = period(seg(x, 0.5, 1.9))
+    check("vowel 2: pitch follows IN1", abs(1200 * np.log2(FS / P / (C1 * 2 ** (103 * 5 / 1024) * 0.9966))) < 25, "%.1f Hz" % (FS / P))
+    x, _, _ = run("vowel2", 1.0, "0:a0=1023", "0:a1=512", "0:a2=1023", wav=uniq("v2top.wav"))
+    check("vowel 2: still sounds at the very top (formant rates clamp instead of wrapping)", np.ptp(seg(x, 0.4, 1.0)) > 60)
+
 CHORDS = {"major": (5, [-12, 0, 4, 7, 12]), "minor 9": (9, [0, 3, 7, 10, 14]), "dominant 7": (7, [-12, 0, 4, 7, 10])}
 def t_chord():
     f0 = C1 * 2 ** (614 * 5 / 1024) * 0.9966
@@ -928,14 +944,14 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_metal, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_pluck_drum, t_noise, t_noise_reso, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_chord_variants, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_pluck_drum, t_noise, t_noise_reso, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_vowel2, t_chord, t_chord_variants, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
 NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_sync: "terrain",
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_metal: "metal", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
-         t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_chord_variants: "chord2 wavechord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
+         t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_vowel2: "vowel2", t_chord: "chord", t_chord_variants: "chord2 wavechord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
          t_pluck: "pluck", t_pluck_drum: "drum", t_noise: "noise", t_noise_reso: "reso", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}

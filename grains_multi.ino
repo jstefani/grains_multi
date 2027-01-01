@@ -74,6 +74,7 @@
   MODE_kick(X)       /* sine kick / bass drum              0.5 KB           */ \
   /* bank 3: variants.  Each reuses the code of a mode above and needs it. */ \
   MODE_chord2(X)     /* CHORD with twelve other chords                      */ \
+  MODE_vowel2(X)     /* VOWEL with formants that follow the pitch           */ \
   MODE_wavechord(X)  /* CHORD played with the WAVEGRAINS tables             */ \
   MODE_reso(X)       /* NOISE with a resonant filter                        */ \
   MODE_drum(X)       /* PLUCK as a Karplus-Strong drum                      */ \
@@ -1383,6 +1384,10 @@ static void ssaw_init(uint8_t gate) {
  *   P3      formant shift: half .. double, noon = natural (voice size)
  *   IN3     CV added to P3, 0..5 V = the whole range (read as a voltage here,
  *           not as a gate; unpatched it reads 0 and P3 works alone)
+ * Variant:
+ *   VOWEL 2  the formants follow the pitch instead of staying put: the same
+ *            as VOWEL at C3, and the whole sound is transposed from there.
+ *            Less a voice, more a resonant oscillator with five timbres.
  */
 struct VowelState {
   U32      ph;
@@ -1430,8 +1435,9 @@ static void vowel_ctl(void) {
   for (uint8_t k = 0; k < 2; k++) {
     uint8_t x = pgm_read_byte(&vowel_tab[seg][k]), y = pgm_read_byte(&vowel_tab[seg + 1][k]);
     uint16_t hz10 = ((uint16_t)x << 8) + (int16_t)(y - x) * (int16_t)fr;      /* 10 Hz, Q8 */
-    uint32_t r = (uint32_t)mulhi(hz10, 5348) * shift;       /* 10 Hz -> phase step, then shift */
-    f[k] = (uint16_t)(r >> 8);
+    /* 10 Hz -> phase step (VOWEL 2: as a multiple of the pitch, equal at C3), then shift */
+    uint32_t r = (uint32_t)mulhi(hz10, g_var ? (uint16_t)(inc >> 16) * 20 : 5348) * shift;
+    f[k] = (r >> 24) ? 0xFFFF : (uint16_t)(r >> 8);
   }
   DONE(f[1]);
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
@@ -1440,7 +1446,8 @@ static void vowel_ctl(void) {
 }
 
 static void vowel_init(uint8_t) {}
-#define MODE_vowel(X) X(12, vowel, VowelState, __vector_vowel, vowel_ctl, vowel_init, 0)
+#define MODE_vowel(X)  X(12, vowel,  VowelState, __vector_vowel, vowel_ctl, vowel_init, 0)
+#define MODE_vowel2(X) X(24, vowel2, VowelState, __vector_vowel, vowel_ctl, vowel_init, 1)
 
 /* ================================================================== CHORD
  * Five voices from one pitch.  Chords with fewer than five notes double the
