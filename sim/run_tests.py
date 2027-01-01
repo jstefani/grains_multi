@@ -528,6 +528,28 @@ def t_chord():
     check("chord: IN3 steps the inversion", lvl(spa, f0) > 0.3 and lvl(spb, f0) < 0.08 and lvl(spb, f0 * 2) > 0.3,
           "root %.2f -> %.2f, octave %.2f -> %.2f" % (lvl(spa, f0), lvl(spb, f0), lvl(spa, f0 * 2), lvl(spb, f0 * 2)))
 
+def t_chord_variants():
+    f0 = C1 * 2 ** (614 * 5 / 1024) * 0.9966
+    def notes_ok(mode, zone, semis, a0):
+        x, st, _ = run(mode, 2.0, f"0:a0={a0}", "0:a1=%d" % int((zone + 0.5) * 1024 / 12), "0:a2=614", wav=uniq(f"cv{mode}{zone}.wav"))
+        sp, f = spectrum(seg(x, 0.4, 2.0))
+        want = all(has_partial(sp, f, f0 * 2 ** (n / 12)) for n in semis)
+        others = [n for n in range(-12, 22) if all(abs(n - q) > 0 for q in semis)]
+        return want and not any(has_partial(sp, f, f0 * 2 ** (n / 12), tol=0.008, rel=0.3) for n in others), st
+    # CHORD 2: the second set of twelve chords
+    for name, zone, semis in (("fourths", 1, [0, 5, 10, 15, 20]), ("minor add 9", 3, [-12, 0, 3, 7, 14]), ("whole tones", 10, [0, 2, 4, 6, 8])):
+        ok, _ = notes_ok("chord2", zone, semis, 0)
+        check("chord 2: %s has exactly its notes" % name, ok, "semitones " + " ".join(str(n) for n in semis))
+    # WAVECHORD: CHORD's own chords; P3 picks a WAVEGRAINS table (table 8 is its sine)
+    ok, st = notes_ok("wavechord", 5, [-12, 0, 4, 7, 12], int(8.5 * 32))
+    check("wavechord: plays CHORD's chords (major, with the sine table)", ok)
+    check("wavechord: ISR fits", st["audio_isr_max"] < 420 and st["isr_load"] < 80, "max %d cycles, load %.0f%%" % (st["audio_isr_max"], st["isr_load"]))
+    c = []
+    for tab in (8, 16, 0):                          # sine, saw, square
+        x, _, _ = run("wavechord", 1.2, "0:a0=%d" % int((tab + 0.5) * 32), "0:a1=469", "0:a2=409", wav=uniq(f"cvw{tab}.wav"))
+        y = seg(x, 0.4, 1.2); c.append(centroid(y)); pp = np.ptp(y)
+    check("wavechord: P3 picks the wavetable", c[1] > 1.5 * c[0] and c[2] > 1.5 * c[0] and pp > 100, "centroid %.0f (sine) / %.0f (saw) / %.0f (square) Hz" % tuple(c))
+
 def t_clapbell():
     x, st, _ = run("clapbell", 1.5, "0:a0=500", "0:a1=100", "0:a2=600", "300:g=1", "320:g=0", wav=uniq("clap.wav"))
     check("clap: silent until triggered, decays to silence", np.ptp(seg(x, 0.15, 0.299)) == 0 and np.ptp(seg(x, 0.3, 0.4)) > 120 and np.ptp(seg(x, 1.3, 1.5)) <= 2)
@@ -906,14 +928,14 @@ def t_no_dropped_samples():
 
 TESTS = [t_terrain_pitch, t_terrain_fold, t_terrain_ratio_sync, t_fm_env, t_fm_drone_ratios, t_fm_metal, t_fm_lock,
          t_fm_no_sweep_when_long, t_euclid_patterns, t_euclid_gate, t_euclid_turing, t_euclid_reset,
-         t_pluck, t_pluck_drum, t_noise, t_noise_reso, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
+         t_pluck, t_pluck_drum, t_noise, t_noise_reso, t_kick, t_kick_variants, t_melody, t_logistic, t_909, t_supersaw, t_vowel, t_chord, t_chord_variants, t_clapbell, t_bytebeat, t_ports, t_chaos_basic, t_chaos_rho_reset,
          t_chaos_output_modes, t_chaos_range, t_boot_no_change, t_boot_select, t_runtime_select, t_floating_in3, t_tuner, t_no_dropped_samples]
 
 # which mode(s) a test needs; "full" = the default list in its default order
 NEEDS = {t_terrain_pitch: "terrain", t_terrain_fold: "terrain", t_terrain_ratio_sync: "terrain",
          t_fm_env: "fm", t_fm_drone_ratios: "fm", t_fm_metal: "metal", t_fm_lock: "fm fmlock", t_fm_no_sweep_when_long: "fm",
          t_euclid_patterns: "euclid", t_euclid_gate: "euclid", t_euclid_turing: "euclid", t_euclid_reset: "euclid",
-         t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
+         t_ports: "pwmsaw trishape westcoast wavegrains", t_supersaw: "supersaw", t_vowel: "vowel", t_chord: "chord", t_chord_variants: "chord2 wavechord", t_clapbell: "clapbell", t_bytebeat: "bytebeat",
          t_pluck: "pluck", t_pluck_drum: "drum", t_noise: "noise", t_noise_reso: "reso", t_kick: "kick", t_kick_variants: "kick zap sub", t_melody: "melody", t_logistic: "logistic", t_909: "cym",
          t_chaos_basic: "chaos", t_chaos_rho_reset: "chaos", t_chaos_output_modes: "chaos", t_chaos_range: "chaos",
          t_boot_no_change: "full", t_boot_select: "full", t_runtime_select: "full", t_floating_in3: "fm", t_tuner: "full", t_no_dropped_samples: ""}
