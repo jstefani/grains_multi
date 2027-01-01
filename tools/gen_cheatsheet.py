@@ -72,11 +72,14 @@ MODES = [
 ]
 def card(i, m):
     t, sub, rows, tr = m
-    h = '<div class="mode"><h3>%d %s <small>%s</small></h3>' % (i + 1, t, sub)
+    h = '<div class="mode"><h3>%d %s <small>%s</small></h3>' % (i % 8 + 1, t, sub)
     for k, e, txt in rows:
         h += '<div class="row"><span class="k">%s%s</span> %s</div>' % (k, (' <em>%s</em>' % e) if e else '', txt)
     return h + '<div class="try">%s</div></div>' % tr
-strip = "".join('<div><b>%d</b>%s</div>' % (i + 1, m[0]) for i, m in enumerate(MODES))
+strip = "".join('<div%s><b>%d</b>%s</div>' % (' class="b2"' if i == 8 else '', i % 8 + 1, m[0]) for i, m in enumerate(MODES))
+BANKS = ("Bank 1 <em>oscillators · P1 left of centre · low tone</em>", "Bank 2 <em>triggered voices · P1 right of centre · high tone</em>")
+cards = "\n".join('<div class="bank">%s</div>\n<div class="modes">\n%s\n</div>' % (BANKS[b], "\n".join(card(i, m) for i, m in enumerate(MODES) if i // 8 == b))
+                  for b in range((len(MODES) + 7) // 8))
 html = '''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>GRAINS Multi cheat sheet</title>
 <style>
@@ -94,6 +97,9 @@ html = '''<!DOCTYPE html>
   .strip { display: grid; grid-template-columns: repeat(%d, 1fr); margin-top: 1.2mm; border: 1px solid #111; }
   .strip div { text-align: center; padding: .5mm 0; border-right: 1px solid #111; font-size: 6.3pt; font-weight: 700; }
   .strip div:last-child { border-right: 0; }
+  .strip div.b2 { border-left: 2px solid #111; }
+  .bank { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin: 1.6mm 0 .8mm; }
+  .bank em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: #444; margin-left: 2mm; }
   .strip b { display: block; font-size: 9pt; }
   .scale { display: flex; justify-content: space-between; font-size: 6.6pt; color: #444; margin-top: .4mm; }
   .modes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5mm; }
@@ -112,14 +118,12 @@ html = '''<!DOCTYPE html>
   <div class="top">
     <div class="steps"><span><b>Change mode:</b></span><span><b>Open:</b> shake P3, three wide swings back and forth.</span><span><b>P1 = bank</b> (tone) · <b>P2 = mode</b> (1–8 beeps)</span><span><b>P3 fully CCW = go</b>, and save.</span></div>
     <div class="strip">%s</div>
-    <div class="scale"><span></span><span>bank 1 (oscillators): P1 left of centre, low tone · modes 1–8 &nbsp;|&nbsp; bank 2 (triggered): P1 right of centre, high tone · modes 9–16 &nbsp;|&nbsp; untouched 15 s = cancel</span><span></span></div>
+    <div class="scale"><span>bank 1: P1 left of centre, low tone, then 1–8 beeps</span><span>untouched 15 s = cancel</span><span>bank 2: P1 right of centre, high tone, then 1–8 beeps</span></div>
   </div>
-  <div class="modes">
 %s
-  </div>
-  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Modes 9 and 11–16 wait for a trigger at IN 3.</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
+  <footer><span><b>Pitch CV:</b> P1 fully CW. 0 V = C1, 5 V = C6.</span><span><b>No sound?</b> Bank 2 waits for a trigger at IN 3 (all but BYTEBEAT).</span><span><b>Output</b> is for audio: it cannot hold a CV or drive triggers reliably.</span><span><b>Tuner:</b> a separate build, <code>make TUNER=1</code>.</span></footer>
 </div></body></html>
-''' % (len(MODES), strip, "\n".join(card(i, m) for i, m in enumerate(MODES)))
+''' % (len(MODES), strip, cards)
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "CHEATSHEET.html")
 open(out, "w").write(html)
 print("wrote", os.path.normpath(out))

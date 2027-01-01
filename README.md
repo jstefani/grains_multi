@@ -6,24 +6,24 @@ voices, chosen with the knobs at any time and remembered.
 
 ![The sixteen modes](img/overview.svg)
 
-| # | Mode | What it is |
-|---|------|------------|
-| 1 | CHORD | Five-voice chords, 12 types, four waveforms, inversions |
-| 2 | SUPERSAW | Five detuned sawtooth oscillators |
-| 3 | VOWEL | Two-formant voice, A-E-I-O-U |
-| 4 | TERRAIN | Wave-terrain / phase-folding oscillator with hard sync |
-| 5 | PWM-SAW | Sawtooth with Juno-style PWM chop, and noise |
-| 6 | TRI-SHAPE | Phase-distorted, folded triangle |
-| 7 | WEST COAST | Synced sine pair, ring-modulated and folded |
-| 8 | WAVEGRAINS | 32 stepped wavetables with a sweep between neighbours |
-| 9 | PLUCK | Karplus-Strong plucked string |
-| 10 | BYTEBEAT | Eight one-line formula tunes |
-| 11 | FM | 2-operator FM drum voice |
-| 12 | FM-LOCK | The same voice, ignoring triggers while it rings: a clock divider you set by ear |
-| 13 | NOISE | Noise / tone percussion (snare, hat); also a plain sine oscillator |
-| 14 | CLAPBELL | Hand clap and cowbell |
-| 15 | 909 | TR-909 hats, ride and crash from the original 6-bit sample data |
-| 16 | KICK | Sine bass drum with a pitch drop; also a plain sine oscillator |
+| Bank | Mode | Name | What it is |
+|---|---|------|------------|
+| 1 | 1 | CHORD | Five-voice chords, 12 types, four waveforms, inversions |
+| 1 | 2 | SUPERSAW | Five detuned sawtooth oscillators |
+| 1 | 3 | VOWEL | Two-formant voice, A-E-I-O-U |
+| 1 | 4 | TERRAIN | Wave-terrain / phase-folding oscillator with hard sync |
+| 1 | 5 | PWM-SAW | Sawtooth with Juno-style PWM chop, and noise |
+| 1 | 6 | TRI-SHAPE | Phase-distorted, folded triangle |
+| 1 | 7 | WEST COAST | Synced sine pair, ring-modulated and folded |
+| 1 | 8 | WAVEGRAINS | 32 stepped wavetables with a sweep between neighbours |
+| 2 | 1 | PLUCK | Karplus-Strong plucked string |
+| 2 | 2 | BYTEBEAT | Eight one-line formula tunes |
+| 2 | 3 | FM | 2-operator FM drum voice |
+| 2 | 4 | FM-LOCK | The same voice, ignoring triggers while it rings: a clock divider you set by ear |
+| 2 | 5 | NOISE | Noise / tone percussion (snare, hat); also a plain sine oscillator |
+| 2 | 6 | CLAPBELL | Hand clap and cowbell |
+| 2 | 7 | 909 | TR-909 hats, ride and crash from the original 6-bit sample data |
+| 2 | 8 | KICK | Sine bass drum with a pitch drop; also a plain sine oscillator |
 
 Four more modes are in the source but switched off, because of the output limitation described
 under Hardware: CHAOS (a Lorenz attractor), LOGISTIC (a clocked chaotic CV), EUCLID (a Euclidean
@@ -117,7 +117,7 @@ samples; without the 909 mode it is 13.6 KB, which leaves room to add your own. 
 
 ## The 909 mode and its sample data
 
-Mode 15 plays the TR-909's hi-hats, ride and crash from excerpts of the original 6-bit ROM
+The 909 mode (bank 2, mode 7) plays the TR-909's hi-hats, ride and crash from excerpts of the original 6-bit ROM
 samples. The three ROM dumps are in `tools/tr909_src/` as 8-bit WAV files, as published by Colin
 Fraser, and `tools/gen_tr909.py` converts them into `tr909_data.h`, which is also included.
 

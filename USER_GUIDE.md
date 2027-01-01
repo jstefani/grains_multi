@@ -24,16 +24,18 @@ With a CV patched, the knob scales that CV. Fully CW passes it at full strength.
 
 The modes are in two banks of eight. **Knob 1 picks the bank, knob 2 picks the mode in it, and turning knob 3 fully counter-clockwise confirms.**
 
+Modes are numbered 1 to 8 within their bank, the same number the module beeps: bank 2, mode 3 is the high tone followed by three beeps.
+
 | Knob 2 window | Beeps | Bank 1: oscillators (knob 1 left of centre, low tone) | Bank 2: triggered voices (knob 1 right of centre, high tone) |
 |---|---|---|---|
-| 1 (fully CCW) | 1 | 1 CHORD | 9 PLUCK |
-| 2 | 2 | 2 SUPERSAW | 10 BYTEBEAT |
-| 3 | 3 | 3 VOWEL | 11 FM |
-| 4 | 4 | 4 TERRAIN | 12 FM-LOCK |
-| 5 | 5 | 5 PWM-SAW | 13 NOISE |
-| 6 | 6 | 6 TRI-SHAPE | 14 CLAPBELL |
-| 7 | 7 | 7 WEST COAST | 15 909 |
-| 8 (fully CW) | 8 | 8 WAVEGRAINS | 16 KICK |
+| 1 (fully CCW) | 1 | 1 CHORD | 1 PLUCK |
+| 2 | 2 | 2 SUPERSAW | 2 BYTEBEAT |
+| 3 | 3 | 3 VOWEL | 3 FM |
+| 4 | 4 | 4 TERRAIN | 4 FM-LOCK |
+| 5 | 5 | 5 PWM-SAW | 5 NOISE |
+| 6 | 6 | 6 TRI-SHAPE | 6 CLAPBELL |
+| 7 | 7 | 7 WEST COAST | 7 909 |
+| 8 (fully CW) | 8 | 8 WAVEGRAINS | 8 KICK |
 
 **To open the selection**, at any time: **shake knob 3**. Turn it quickly back and forth three times, each swing going past the 9 o'clock and 3 o'clock positions, without pausing for more than half a second. It does not need to reach the end stops. You hear the bank tone when the selection opens. Nothing needs to be patched.
 
@@ -59,7 +61,7 @@ Things to know
 
 ---
 
-## Mode 1: CHORD
+## Bank 1, mode 1: CHORD
 
 ![CHORD](img/chord.svg)
 
@@ -98,7 +100,7 @@ Notes
 
 ---
 
-## Mode 2: SUPERSAW
+## Bank 1, mode 2: SUPERSAW
 
 ![SUPERSAW](img/supersaw.svg)
 
@@ -120,7 +122,7 @@ Things to try
 
 ---
 
-## Mode 3: VOWEL
+## Bank 1, mode 3: VOWEL
 
 ![VOWEL](img/vowel.svg)
 
@@ -146,7 +148,7 @@ It sounds most like a voice in the lower two or three octaves.
 
 ---
 
-## Mode 4: TERRAIN
+## Bank 1, mode 4: TERRAIN
 
 ![TERRAIN](img/terrain.svg)
 
@@ -173,7 +175,7 @@ For pitch CV, set P1 fully CW and tune at the source.
 
 ---
 
-## Mode 5: PWM-SAW
+## Bank 1, mode 5: PWM-SAW
 
 ![PWM-SAW](img/pwmsaw.svg)
 
@@ -196,7 +198,7 @@ After Kassen Oud's "PWM-SAW" firmware for the GRAINS.
 
 ---
 
-## Mode 6: TRI-SHAPE
+## Bank 1, mode 6: TRI-SHAPE
 
 ![TRI-SHAPE](img/trishape.svg)
 
@@ -221,7 +223,7 @@ After Kassen Oud's "Tri-Shape2" firmware for the GRAINS.
 
 ---
 
-## Mode 7: WEST COAST
+## Bank 1, mode 7: WEST COAST
 
 ![WEST COAST](img/westcoast.svg)
 
@@ -246,7 +248,7 @@ After Kassen Oud's "West Coast Osc" firmware for the GRAINS.
 
 ---
 
-## Mode 8: WAVEGRAINS
+## Bank 1, mode 8: WAVEGRAINS
 
 ![WAVEGRAINS](img/wavegrains.svg)
 
@@ -271,7 +273,7 @@ The idea comes from Janne G:son Berg's "Wavegrains" firmware for the GRAINS. The
 
 ---
 
-## Mode 9: PLUCK
+## Bank 2, mode 1: PLUCK
 
 ![PLUCK](img/pluck.svg)
 
@@ -297,7 +299,7 @@ For pitch CV, set P1 fully CW and tune at the source.
 
 ---
 
-## Mode 10: BYTEBEAT
+## Bank 2, mode 2: BYTEBEAT
 
 ![BYTEBEAT](img/bytebeat.svg)
 
@@ -319,7 +321,7 @@ Things to try
 
 ---
 
-## Mode 11: FM
+## Bank 2, mode 3: FM
 
 ![FM](img/fm.svg)
 
@@ -361,7 +363,7 @@ For pitch CV, set P1 fully CW. There is no fine-tune knob; tune at the sequencer
 
 ---
 
-## Mode 12: FM-LOCK
+## Bank 2, mode 4: FM-LOCK
 
 ![FM-LOCK](img/fmlock.svg)
 
@@ -373,7 +375,7 @@ Drone (P3 fully CW) never fades, so nothing retriggers.
 
 ---
 
-## Mode 13: NOISE
+## Bank 2, mode 5: NOISE
 
 ![NOISE](img/noise.svg)
 
@@ -402,7 +404,7 @@ Starting points
 
 ---
 
-## Mode 14: CLAPBELL
+## Bank 2, mode 6: CLAPBELL
 
 ![CLAPBELL](img/clapbell.svg)
 
@@ -426,7 +428,7 @@ A CV on IN 2 that crosses the middle switches between clap and cowbell from hit 
 
 ---
 
-## Mode 15: 909
+## Bank 2, mode 7: 909
 
 ![909](img/909.svg)
 
@@ -458,7 +460,7 @@ All with P3 at noon (original pitch):
 
 ---
 
-## Mode 16: KICK
+## Bank 2, mode 8: KICK
 
 ![KICK](img/kick.svg)
 
